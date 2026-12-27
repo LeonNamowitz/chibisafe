@@ -1,11 +1,10 @@
 name: Publish fork image
 
-# Every push to the fork branch publishes ghcr.io/<owner>/chibisafe:fork and :fork-<commit>.
-# A tag such as v7.1.0-fork.1 publishes an image with that name.
+# A push to the fork branch publishes ghcr.io/<owner>/chibisafe:<VERSION>.
+# A version that was already published is never overwritten: raise VERSION for a new image.
 on:
   push:
     branches: [fork]
-    tags: ['v*-fork.*']
 
 permissions:
   contents: read
@@ -14,6 +13,7 @@ concurrency:
   group: fork-image-${{ github.ref }}
 
 env:
+  VERSION: v7.1.0-lv1
   VP_GIT_HOOKS: '0'
 
 jobs:
@@ -55,22 +55,37 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Name the image
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check whether this version exists
+        id: version
         run: |
-          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "IMAGE=$repository:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            echo "COMMIT_IMAGE=$repository:$GITHUB_REF_NAME-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          if output=$(docker manifest inspect "$image" 2>&1); then
+            echo "::notice::$image is already published. Raise VERSION to publish a new image."
+          elif grep -qiE 'manifest unknown|no such manifest|name unknown|not found|denied' <<< "$output"; then
+            # An owner's first package does not exist yet, which the registry reports as denied.
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$output"
+            exit 1
           fi
 
       - name: Build for the server's architecture
+        if: steps.version.outputs.publish
         run: |
           docker build --pull --platform linux/amd64 --file docker/Dockerfile --tag "$IMAGE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --label "org.opencontainers.image.version=$GITHUB_REF_NAME" .
+            --label "org.opencontainers.image.version=$VERSION" .
 
       - name: Start the image once
+        if: steps.version.outputs.publish
         run: |
           docker run --detach --name smoke --env PUBLIC_ORIGIN=https://vault.example.com \
             --env JWT_SECRET="$(openssl rand -hex 32)" "$IMAGE"
@@ -82,16 +97,6 @@ jobs:
           docker logs smoke
           exit 1
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Publish
-        run: |
-          if [[ -n "${COMMIT_IMAGE:-}" ]]; then
-            docker tag "$IMAGE" "$COMMIT_IMAGE"
-            docker push "$COMMIT_IMAGE"
-          fi
-          docker push "$IMAGE"
+        if: steps.version.outputs.publish
+        run: docker push "$IMAGE"
