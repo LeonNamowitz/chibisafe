@@ -1,8 +1,10 @@
 name: Publish fork image
 
-# Push a tag such as v7.1.0-fork.1 to publish ghcr.io/<owner>/chibisafe:v7.1.0-fork.1.
+# Every push to the fork branch publishes ghcr.io/<owner>/chibisafe:fork and :fork-<commit>.
+# A tag such as v7.1.0-fork.1 publishes an image with that name.
 on:
   push:
+    branches: [fork]
     tags: ['v*-fork.*']
 
 permissions:
@@ -54,7 +56,12 @@ jobs:
           persist-credentials: false
 
       - name: Name the image
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=$repository:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            echo "COMMIT_IMAGE=$repository:$GITHUB_REF_NAME-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
 
       - name: Build for the server's architecture
         run: |
@@ -81,4 +88,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: docker push "$IMAGE"
+      - name: Publish
+        run: |
+          if [[ -n "${COMMIT_IMAGE:-}" ]]; then
+            docker tag "$IMAGE" "$COMMIT_IMAGE"
+            docker push "$COMMIT_IMAGE"
+          fi
+          docker push "$IMAGE"
