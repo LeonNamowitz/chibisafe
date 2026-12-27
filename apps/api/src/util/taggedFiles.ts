@@ -50,6 +50,7 @@ type SearchType = 'all' | 'image' | 'video' | 'audio' | 'document' | 'other';
 export type FileSearchScope = { readonly folderId?: number } & (
 	| { readonly kind: 'personal' }
 	| { readonly kind: 'all' }
+	| { readonly kind: 'anonymous' }
 	| { readonly kind: 'uploader'; readonly uploaderId: number }
 );
 
@@ -124,6 +125,7 @@ export async function loadSearchedFiles({
 	const conditions: SQL[] = [];
 	if (scope.kind === 'personal' && (!scope.folderId || (ip && !canManageFiles)))
 		conditions.push(sql`files.user_id = ${viewerUserId}`);
+	if (scope.kind === 'anonymous') conditions.push(sql`files.user_id IS NULL`);
 	if (scope.kind === 'uploader') conditions.push(sql`files.user_id = ${scope.uploaderId}`);
 	if (scope.folderId)
 		conditions.push(sql`files.id IN (SELECT file_id FROM files_to_folders WHERE folder_id = ${scope.folderId})`);

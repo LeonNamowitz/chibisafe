@@ -147,12 +147,14 @@ export const filesGetQuerySchema = paginationQuerySchema.extend({
 const searchScopeSchema = z.discriminatedUnion('kind', [
 	strictObject({ kind: z.literal('personal') }),
 	strictObject({ kind: z.literal('all') }),
+	strictObject({ kind: z.literal('anonymous') }),
 	strictObject({ kind: z.literal('uploader'), uploaderUuid: z.string().min(1) }),
 ]);
 
 export const filesSearchBodySchema = strictObject({
 	scope: searchScopeSchema.optional().meta({
-		description: 'Search your files, all files, or files from one uploader. Defaults to personal.',
+		description:
+			'Search your files, all files, files without an owner, or files from one uploader. Defaults to personal.',
 	}),
 	tagUuids: z.array(z.string()).optional().meta({ description: 'UUIDs of the tags to search within' }),
 	folderUuid: z.string().optional().meta({ description: 'Limit results to a folder available to the user' }),

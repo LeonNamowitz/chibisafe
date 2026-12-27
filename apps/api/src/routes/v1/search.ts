@@ -73,10 +73,10 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 			if (ip && requestedScope?.kind === 'uploader' && !permissions?.canManageFiles)
 				return reply.status(403).send({ message: 'Manage all files permission is required.' });
 			let searchScope: FileSearchScope = { kind: 'personal' };
-			if (requestedScope?.kind === 'all') {
+			if (requestedScope?.kind === 'all' || requestedScope?.kind === 'anonymous') {
 				if (!permissions?.canManageFiles)
 					return reply.status(403).send({ message: 'Manage all files permission is required.' });
-				searchScope = { kind: 'all' };
+				searchScope = { kind: requestedScope.kind };
 			} else if (requestedScope?.kind === 'uploader') {
 				if (!permissions?.canManageUsers)
 					return reply.status(403).send({ message: 'Manage users permission is required.' });

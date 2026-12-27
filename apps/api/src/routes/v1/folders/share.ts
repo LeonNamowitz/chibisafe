@@ -4,7 +4,13 @@ import { ulid } from 'ulid';
 import { db } from '@/db/db.ts';
 import { folderShare, folders } from '@/db/schema/folders.ts';
 import { authMiddleware } from '@/middlewares/auth.ts';
-import { badRequestSchema, internalServerErrorSchema, notFoundSchema, unauthorizedSchema } from '@/schemas/error.ts';
+import {
+	badRequestSchema,
+	conflictSchema,
+	internalServerErrorSchema,
+	notFoundSchema,
+	unauthorizedSchema,
+} from '@/schemas/error.ts';
 import {
 	folderDeleteShareParamsSchema,
 	folderGetShareParamsSchema,
@@ -16,10 +22,12 @@ import {
 	folderPostShareParamsSchema,
 	folderPostShareResponseSchema,
 } from '@/schemas/folders.ts';
-import { getFolderShare, listFolderShares, updateFolderShare } from '@/util/folderShares.ts';
+import { getFolderShare, isShareNameTaken, listFolderShares, updateFolderShare } from '@/util/folderShares.ts';
 import { generateIdentifier } from '@/util/generateIdentifier.ts';
 import { lowercaseUrlAlphabet } from '@/util/nanoidLowercaseUrlAlphabet.ts';
 import { getSetting } from '@/util/settings.ts';
+
+const NAME_TAKEN = 'This name is already taken';
 
 const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 	await app.register(authMiddleware);
@@ -35,6 +43,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 					400: badRequestSchema,
 					401: unauthorizedSchema,
 					404: notFoundSchema,
+					409: conflictSchema,
 					500: internalServerErrorSchema,
 				},
 				tags: ['Folders'],
@@ -42,7 +51,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { uuid } = request.params;
-			const { expiresAt, allowZipDownload } = request.body;
+			const { expiresAt, allowZipDownload, identifier: name } = request.body;
 			const { userId, permissions } = request;
 			const expiresAtDate = expiresAt ? new Date(expiresAt) : null;
 
@@ -60,12 +69,14 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				return reply.status(404).send({ message: 'Folder not found' });
 			}
 
+			if (name && isShareNameTaken(name)) return reply.status(409).send({ message: NAME_TAKEN });
 			const identifierLength = await getSetting('folderIdentifierLength');
 
 			const identifier =
-				process.platform === 'win32'
+				name ??
+				(process.platform === 'win32'
 					? generateIdentifier({ length: identifierLength, customAlphabet: lowercaseUrlAlphabet })
-					: generateIdentifier({ length: identifierLength });
+					: generateIdentifier({ length: identifierLength }));
 
 			const shareInsert: typeof folderShare.$inferInsert = {
 				folder_id: dbFolder.id,
@@ -127,6 +138,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 					400: badRequestSchema,
 					401: unauthorizedSchema,
 					404: notFoundSchema,
+					409: conflictSchema,
 					500: internalServerErrorSchema,
 				},
 				tags: ['Folders'],
@@ -134,7 +146,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { uuid, shareUuid } = request.params;
-			const { expiresAt, allowZipDownload, enabled } = request.body;
+			const { expiresAt, allowZipDownload, enabled, identifier } = request.body;
 			const { userId, permissions } = request;
 			if (!permissions?.canCreateFolderLinks) return reply.status(401).send({ message: 'Unauthorized' });
 			const expiresAtDate = expiresAt ? new Date(expiresAt) : null;
@@ -159,7 +171,9 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				return reply.status(404).send({ message: 'Share not found' });
 			}
 
+			if (identifier && isShareNameTaken(identifier, shareUuid)) return reply.status(409).send({ message: NAME_TAKEN });
 			updateFolderShare(dbShare.id, {
+				identifier,
 				expiresAt: expiresAt === undefined ? undefined : expiresAtDate,
 				allowZipDownload,
 				enabled,

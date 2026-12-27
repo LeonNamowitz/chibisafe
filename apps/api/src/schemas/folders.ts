@@ -115,7 +115,14 @@ export const folderPostShareParamsSchema = uuidParamSchema.meta({
 	description: 'Params for sharing a folder',
 });
 
+const shareName = z
+	.string()
+	.trim()
+	.regex(/^[A-Za-z0-9_-]{1,64}$/, 'Names can have up to 64 letters, digits, hyphens and underscores')
+	.optional();
+
 export const folderPostShareBodySchema = strictObject({
+	identifier: shareName.meta({ description: 'Custom name in the address. A random one is used when it is left out' }),
 	expiresAt: shareSchema.shape.expiresAt.optional(),
 	allowZipDownload: z.boolean().optional(),
 }).meta({
@@ -137,6 +144,7 @@ export const folderPatchShareParamsSchema = shareParamsSchema.meta({
 });
 
 export const folderPatchShareBodySchema = strictObject({
+	identifier: shareName.meta({ description: 'New name in the address. The old address stops working' }),
 	expiresAt: shareSchema.shape.expiresAt.optional(),
 	allowZipDownload: z.boolean().optional(),
 	enabled: z
@@ -145,7 +153,7 @@ export const folderPatchShareBodySchema = strictObject({
 		.meta({ description: 'Switch the link on or off without changing its address or expiry' }),
 })
 	.refine((body) => Object.values(body).some((value) => value !== undefined), {
-		message: 'Provide an expiry, ZIP download permission, or whether the link is enabled.',
+		message: 'Provide a name, an expiry, ZIP download permission, or whether the link is enabled.',
 	})
 	.meta({
 		description: 'Body for patching a share of an folder',

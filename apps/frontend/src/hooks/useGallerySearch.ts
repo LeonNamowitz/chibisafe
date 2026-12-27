@@ -8,7 +8,11 @@ export function useGallerySearch() {
 	const search = parseGallerySearch(useSearch({ strict: false }));
 	const navigate = useNavigate();
 	const updateSearch = useCallback(
-		(patch: Partial<GallerySearch> & { ip?: string; userUuid?: string }, replace = false, resetScroll = false) =>
+		(
+			patch: Partial<GallerySearch> & { ip?: string; userUuid?: string; anonymous?: true },
+			replace = false,
+			resetScroll = false
+		) =>
 			void navigate({
 				to: '.',
 				search: previous => ({

@@ -248,7 +248,7 @@ file_metadata.processing_status,
 all_tag_files.processing_status,
 					all_tag_files.hash,
 					all_tag_files.ip,
-					ROW_NUMBER() OVER (PARTITION BY all_tag_files.tag_id ORDER BY RANDOM()) AS row_number
+					ROW_NUMBER() OVER (PARTITION BY all_tag_files.tag_id ORDER BY all_tag_files.created_at DESC, all_tag_files.uuid DESC) AS row_number
 				FROM all_tag_files
 			),
 			files_count AS (

@@ -21,11 +21,13 @@ import { useQuery } from '@tanstack/react-query';
 export function AdminFilesBrowser({
 	userUuid,
 	quarantine = false,
-	ip
+	ip,
+	anonymous
 }: {
 	readonly quarantine?: boolean;
 	readonly userUuid?: string;
 	readonly ip?: string;
+	readonly anonymous?: boolean;
 }) {
 	const { search: gallery, page, updateSearch, setPage } = useGallerySearch();
 	const {
@@ -39,11 +41,11 @@ export function AdminFilesBrowser({
 	const view = gallery.view ?? (quarantine ? 'list' : 'masonry');
 	const [selection, setSelection] = useGallerySelection(
 		fileMasonrySelectionAtom,
-		JSON.stringify([gallery, userUuid, ip])
+		JSON.stringify([gallery, userUuid, ip, anonymous])
 	);
 	const user = useViewer();
 	const query = useQuery({
-		queryKey: ['library', 'admin-files', quarantine, userUuid, ip, gallery.search, filters, sort, page],
+		queryKey: ['library', 'admin-files', quarantine, userUuid, ip, anonymous, gallery.search, filters, sort, page],
 		queryFn: async ({ signal }) => {
 			if (quarantine) {
 				const { data, error } = await openAPIClient.GET('/api/v1/files', {
@@ -65,7 +67,9 @@ export function AdminFilesBrowser({
 			return searchFiles(
 				{
 					...galleryFileSearch(gallery),
-					scope: userUuid ? { kind: 'uploader', uploaderUuid: userUuid } : { kind: 'all' },
+					scope: userUuid
+						? { kind: 'uploader', uploaderUuid: userUuid }
+						: { kind: anonymous ? 'anonymous' : 'all' },
 					ip
 				},
 				{ limit: LIBRARY_PAGE_SIZE, offset: page * LIBRARY_PAGE_SIZE },
@@ -104,6 +108,18 @@ export function AdminFilesBrowser({
 					view={view}
 					onViewChange={view => updateSearch({ view, page: gallery.page }, true)}
 				>
+					{!quarantine && (
+						<Button
+							aria-pressed={Boolean(anonymous)}
+							variant={anonymous ? 'filled' : 'outline'}
+							onPress={() =>
+								// A file with an uploader is never anonymous.
+								updateSearch({ anonymous: anonymous ? undefined : true, userUuid: undefined })
+							}
+						>
+							Anonymous only
+						</Button>
+					)}
 					<FileFilters
 						ipOnly={quarantine}
 						showFolderFilter={!quarantine}
@@ -169,10 +185,10 @@ export function AdminFilesBrowser({
 			) : !files.length ? (
 				<div className="space-y-3 p-12 text-center">
 					<p>No matching files.</p>
-					{(search || hasFileFilters(filters)) && (
+					{(search || anonymous || hasFileFilters(filters)) && (
 						<Button
 							onPress={() => {
-								updateSearch({ ...galleryFilterSearch({}), search: undefined });
+								updateSearch({ ...galleryFilterSearch({}), search: undefined, anonymous: undefined });
 							}}
 						>
 							Clear filters

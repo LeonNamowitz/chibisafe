@@ -38,12 +38,22 @@ export function getFolderShare(shareUuid: string) {
 	return selectShares(eq(folderShare.uuid, shareUuid)).get();
 }
 
+export function isShareNameTaken(identifier: string, exceptShareUuid?: string) {
+	const share = db
+		.select({ uuid: folderShare.uuid })
+		.from(folderShare)
+		.where(eq(folderShare.identifier, identifier))
+		.get();
+	return share !== undefined && share.uuid !== exceptShareUuid;
+}
+
 export function updateFolderShare(
 	shareId: number,
 	changes: {
 		readonly allowZipDownload?: boolean | undefined;
 		readonly enabled?: boolean | undefined;
 		readonly expiresAt?: Date | null | undefined;
+		readonly identifier?: string | undefined;
 	},
 ) {
 	db.transaction(
@@ -66,6 +76,7 @@ export function updateFolderShare(
 			tx.update(folderShare)
 				.set({
 					expires_at: off ? OFF_EXPIRY : expiresAt,
+					...(changes.identifier === undefined ? {} : { identifier: changes.identifier }),
 					...(changes.allowZipDownload === undefined ? {} : { allow_zip_download: changes.allowZipDownload }),
 				})
 				.where(eq(folderShare.id, shareId))

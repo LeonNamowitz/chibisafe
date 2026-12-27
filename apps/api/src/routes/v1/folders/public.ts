@@ -97,9 +97,10 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 							coverImageProcessingStatus: fileMetadata.processing_status,
 							coverImageHash: fileMetadata.hash,
 							coverImageIp: fileMetadata.ip,
-							rowNumber: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${filesToFolders.folder_id} ORDER BY RANDOM())`.as(
-								'row_number',
-							),
+							rowNumber:
+								sql<number>`ROW_NUMBER() OVER (PARTITION BY ${filesToFolders.folder_id} ORDER BY ${files.created_at} DESC, ${files.id} DESC)`.as(
+									'row_number',
+								),
 						})
 						.from(filesToFolders)
 						.leftJoin(files, eq(filesToFolders.file_id, files.id))

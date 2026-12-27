@@ -181,9 +181,10 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 							coverImageIsOwner: sql<boolean>`(${files.user_id} = ${userId})`
 								.mapWith(Boolean)
 								.as('cover_image_is_owner'),
-							rowNumber: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${filesToFolders.folder_id} ORDER BY RANDOM())`.as(
-								'row_number',
-							),
+							rowNumber:
+								sql<number>`ROW_NUMBER() OVER (PARTITION BY ${filesToFolders.folder_id} ORDER BY ${files.created_at} DESC, ${files.id} DESC)`.as(
+									'row_number',
+								),
 						})
 						.from(filesToFolders)
 						.leftJoin(files, eq(filesToFolders.file_id, files.id))

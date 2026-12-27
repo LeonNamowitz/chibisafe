@@ -2385,13 +2385,16 @@ export type paths = {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Search your files, all files, or files from one uploader. Defaults to personal. */
+                        /** @description Search your files, all files, files without an owner, or files from one uploader. Defaults to personal. */
                         scope?: {
                             /** @constant */
                             kind: "personal";
                         } | {
                             /** @constant */
                             kind: "all";
+                        } | {
+                            /** @constant */
+                            kind: "anonymous";
                         } | {
                             /** @constant */
                             kind: "uploader";
@@ -8531,6 +8534,8 @@ export type paths = {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description Custom name in the address. A random one is used when it is left out */
+                        identifier?: string;
                         /** @description Date the share expires */
                         expiresAt?: string | null;
                         allowZipDownload?: boolean;
@@ -8572,6 +8577,15 @@ export type paths = {
                     };
                     content: {
                         "application/json": components["schemas"]["NotFound"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
                     };
                 };
                 /** @description Default Response */
@@ -8674,6 +8688,8 @@ export type paths = {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description New name in the address. The old address stops working */
+                        identifier?: string;
                         /** @description Date the share expires */
                         expiresAt?: string | null;
                         allowZipDownload?: boolean;
@@ -8717,6 +8733,15 @@ export type paths = {
                     };
                     content: {
                         "application/json": components["schemas"]["NotFound"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
                     };
                 };
                 /** @description Default Response */

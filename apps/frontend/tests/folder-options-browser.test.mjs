@@ -149,6 +149,29 @@ test('the owner switches a link off and on without touching its expiry, and sees
 	)
 );
 
+test('the owner renames a link', options, () =>
+	withPage(
+		async page => {
+			await page.goto(`${baseURL}/folders/album`);
+			await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
+			await page.getByRole('button', { name: 'Sharing and collaborators' }).click();
+			const dialog = page.getByRole('dialog', { name: 'Sharing and collaborators' });
+			await dialog.getByRole('button', { name: 'Edit link' }).click();
+			const name = dialog.getByLabel('Name in the link');
+			const save = dialog.getByRole('button', { name: 'Save link' });
+			assert.equal(await name.inputValue(), 'album-link');
+			await name.fill('not/allowed');
+			assert.equal(await save.isDisabled(), true);
+			await name.fill('summer-2026');
+			await save.click();
+			await dialog.getByRole('link', { name: 'summer-2026' }).waitFor();
+			const { body } = (await received('PATCH', '/api/v1/folders/album/share/album-share')).at(-1);
+			assert.equal(body.identifier, 'summer-2026');
+		},
+		{ signedIn: true }
+	)
+);
+
 test('the fork settings have their own section and are saved', options, () =>
 	withPage(
 		async page => {

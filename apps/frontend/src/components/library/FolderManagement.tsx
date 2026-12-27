@@ -20,6 +20,7 @@ import { ShareLinkStatus } from './ShareLinkStatus';
 export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boolean }) {
 	const [open, setOpen] = useState(false);
 	const [expiresAt, setExpiresAt] = useState('');
+	const [linkName, setLinkName] = useState('');
 	const [username, setUsername] = useState('');
 	const [allowZipDownload, setAllowZipDownload] = useState(false);
 	const settings = useQuery({
@@ -42,6 +43,10 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 	const [removing, setRemoving] = useState<{ kind: 'share' | 'collaborator'; uuid: string; name?: string } | null>(
 		null
 	);
+	const linkNameError =
+		linkName && linkName !== editing?.identifier && !/^[A-Za-z0-9_-]{1,64}$/.test(linkName.trim())
+			? 'Use up to 64 letters, digits, hyphens and underscores.'
+			: undefined;
 	const mutation = useLibraryMutation();
 	const user = useViewer();
 	const shares = useQuery({
@@ -158,6 +163,7 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 									isDisabled={mutation.pending}
 									onPress={() => {
 										setEditing(share);
+										setLinkName(share.identifier);
 										setAllowZipDownload(share.allowZipDownload);
 										setExpiresAt(share.expiresAt ? localDateTime(share.expiresAt) : '');
 									}}
@@ -178,6 +184,19 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 								<h3 className="text-sm font-medium text-highlight">
 									{editing ? 'Edit link' : 'New link'}
 								</h3>
+								<TextField
+									label="Name in the link"
+									description={
+										editing
+											? 'Changing it breaks the old address.'
+											: 'Optional. Leave blank for a random name.'
+									}
+									prefix={<span className="shrink-0 pl-3 text-sm text-default">/share/</span>}
+									value={linkName}
+									onChange={setLinkName}
+									errorMessage={linkNameError}
+									inputProps={{ autoCapitalize: 'none', autoComplete: 'off', spellCheck: false }}
+								/>
 								<TextField
 									label="Expires at"
 									type="datetime-local"
@@ -205,6 +224,8 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 									<Button
 										isDisabled={
 											mutation.pending ||
+											Boolean(linkNameError) ||
+											Boolean(editing && !linkName.trim()) ||
 											Boolean(expiresAt && Number.isNaN(Date.parse(expiresAt)))
 										}
 										onPress={() =>
@@ -215,11 +236,14 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 													uuid,
 													shareUuid: editing?.uuid,
 													expiresAt,
+													// An unchanged name may be one that the form would not allow.
+													identifier: linkName === editing?.identifier ? undefined : linkName,
 													allowZipDownload: canConfigureZip ? allowZipDownload : undefined
 												})
 												.then(ok => {
 													if (ok) {
 														setEditing(null);
+														setLinkName('');
 														setAllowZipDownload(false);
 														setExpiresAt('');
 													}
@@ -234,6 +258,7 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 										isDisabled={mutation.pending}
 										onPress={() => {
 											setEditing(null);
+											setLinkName('');
 											setAllowZipDownload(false);
 											setExpiresAt('');
 										}}

@@ -73,6 +73,7 @@ const schema = variant('operation', [
 		action: picklist(['create', 'edit', 'delete']),
 		uuid: id,
 		shareUuid: optional(id),
+		identifier: optional(pipe(string(), trim())),
 		expiresAt: optional(string()),
 		allowZipDownload: optional(boolean()),
 		enabled: optional(boolean())
@@ -192,7 +193,11 @@ export const mutateLibrary = createServerFn({ method: 'POST' })
 						if (data.action === 'create')
 							return protectedAPIServer.POST('/api/v1/folders/{uuid}/share', {
 								params: { path: { uuid: data.uuid } },
-								body: { expiresAt, allowZipDownload: data.allowZipDownload }
+								body: {
+									expiresAt,
+									allowZipDownload: data.allowZipDownload,
+									identifier: data.identifier || undefined
+								}
 							});
 						if (!data.shareUuid) throw new Error('Select a share link.');
 						const params = { path: { uuid: data.uuid, shareUuid: data.shareUuid } };
@@ -203,7 +208,11 @@ export const mutateLibrary = createServerFn({ method: 'POST' })
 									// The switch must not touch the expiry.
 									body:
 										data.enabled === undefined
-											? { expiresAt, allowZipDownload: data.allowZipDownload }
+											? {
+													expiresAt,
+													allowZipDownload: data.allowZipDownload,
+													identifier: data.identifier || undefined
+												}
 											: { enabled: data.enabled }
 								});
 					}

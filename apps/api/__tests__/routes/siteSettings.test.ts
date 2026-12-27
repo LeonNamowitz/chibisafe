@@ -418,3 +418,19 @@ test('purging anonymous files needs the exact count and leaves owned files alone
 	expect(entries.map(({ metadata }) => JSON.parse(metadata!))).toEqual([{ anonymous: true, filesCount: 205 }]);
 	expect((await request('GET', summary)).json()).toEqual({ count: 0, totalSize: 0 });
 });
+
+test('managers can search files without an owner', async () => {
+	const add = (uuid: string, user_id: number | null) =>
+		db
+			.insert(files.files)
+			.values({ uuid, identifier: uuid, filename: `${uuid}.png`, path: uuid, user_id })
+			.run();
+	add('search-owned', adminId);
+	add('search-anonymous', null);
+	const search = async (kind: string, cookie: string) =>
+		app.inject({ method: 'POST', url: '/api/v1/search', payload: { scope: { kind } }, headers: { cookie } });
+	const uuids = (await search('anonymous', adminCookie)).json().results.map(({ uuid }: { uuid: string }) => uuid);
+	expect(uuids).toContain('search-anonymous');
+	expect(uuids).not.toContain('search-owned');
+	expect((await search('anonymous', memberCookie)).statusCode).toBe(403);
+});

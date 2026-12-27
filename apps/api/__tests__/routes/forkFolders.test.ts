@@ -438,3 +438,46 @@ test('a duplicate joins the requested tag, and stays where it is when the settin
 	});
 	expect(refused.statusCode).toBe(404);
 });
+
+test('a link can take a free name of its own, and the old address stops working', async () => {
+	folder('renamed');
+	const publicStatus = async (name: string) =>
+		(await request('GET', `/api/v1/folders/public/${name}`, undefined, '')).statusCode;
+	const first = await ok('POST', '/api/v1/folders/renamed/share', { expiresAt: null, identifier: 'summer-2026' });
+	expect(first.identifier).toBe('summer-2026');
+	expect(await publicStatus('summer-2026')).toBe(200);
+	const second = await ok('POST', '/api/v1/folders/renamed/share', { expiresAt: null });
+	const url = `/api/v1/folders/renamed/share/${second.uuid}`;
+	expect((await request('PATCH', url, { identifier: 'summer-2026' })).statusCode).toBe(409);
+	expect(
+		(await request('POST', '/api/v1/folders/renamed/share', { expiresAt: null, identifier: 'summer-2026' })).statusCode,
+	).toBe(409);
+	expect((await request('PATCH', url, { identifier: 'no/slash' })).statusCode).toBe(400);
+
+	const expiresAt = new Date(Date.now() + 60_000).toISOString();
+	await ok('PATCH', url, { expiresAt });
+	expect(await publicStatus(second.identifier)).toBe(200);
+	expect(await ok('PATCH', url, { identifier: 'winter' })).toMatchObject({ identifier: 'winter', expiresAt });
+	expect(await publicStatus('winter')).toBe(200);
+	expect(await publicStatus(second.identifier)).toBe(404);
+	// Its own name is not a conflict, and a switched-off link stays off.
+	await ok('PATCH', url, { enabled: false });
+	expect(await ok('PATCH', url, { identifier: 'winter' })).toMatchObject({ enabled: false });
+	expect(await publicStatus('winter')).toBe(404);
+});
+
+test('a folder keeps its newest file as cover when something else changes', async () => {
+	const row = folder('covered');
+	fill(row.id, 'covered');
+	// An owner who is gone must not hide the folder.
+	db.update(files.files).set({ user_id: null }).where(eq(files.files.uuid, 'covered-a-new')).run();
+	const share = await ok('POST', '/api/v1/folders/covered/share', { expiresAt: null });
+	for (let round = 0; round < 6; round++) {
+		await ok('POST', '/api/v1/folders/covered/share', { expiresAt: null });
+		const list = await ok('GET', '/api/v1/folders?limit=100');
+		const listed = list.results.find(({ uuid }: { uuid: string }) => uuid === 'covered');
+		expect(listed.coverImage.uuid).toBe('covered-a-new');
+		const shared = await ok('GET', `/api/v1/folders/public/${share.identifier}`, undefined, '');
+		expect(shared.coverImage.uuid).toBe('covered-a-new');
+	}
+});
