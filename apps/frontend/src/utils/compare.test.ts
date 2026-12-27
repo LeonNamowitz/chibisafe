@@ -5,6 +5,7 @@ import {
 	compareHref,
 	hasDifferentAspect,
 	isCompareFilename,
+	isVerticalLayout,
 	panView,
 	parseCompareSearch,
 	placeView,
@@ -56,7 +57,7 @@ test('images share one box without stretching', () => {
 	assert.equal(hasDifferentAspect(tall, large), true);
 });
 
-test('zoom keeps the point under the cursor and pan stops at the edges', () => {
+test('zoom keeps the point under the cursor and pan keeps the images in reach', () => {
 	const pane = { width: 800, height: 600 };
 	const box = { width: 1600, height: 1200 };
 	const point = { x: 100, y: -50 };
@@ -68,6 +69,18 @@ test('zoom keeps the point under the cursor and pan stops at the edges', () => {
 	assert.equal(x + 200 * scale, point.x);
 	assert.equal(y - 100 * scale, point.y);
 	assert.equal(zoomView(zoomed, 0.01, point, pane, box), 'fit');
-	assert.equal(panView('fit', 50, 50, pane, box), 'fit');
-	assert.deepEqual(panView({ scale: 1, x: 0, y: 0 }, 9999, -9999, pane, box), { scale: 1, x: 400, y: -300 });
+	assert.equal(panView('fit', 0, 0, pane, box), 'fit');
+	assert.deepEqual(panView('fit', 50, 50, pane, box), { scale: 0.5, x: 50, y: 50 });
+	assert.deepEqual(panView({ scale: 1, x: 0, y: 0 }, 9999, -9999, pane, box), { scale: 1, x: 800, y: -600 });
+});
+
+test('side by side picks the larger layout unless one is chosen', () => {
+	const stage = { width: 1920, height: 1080 };
+	const landscape = { width: 3200, height: 900 };
+	const portrait = { width: 900, height: 1600 };
+	assert.equal(isVerticalLayout({ mode: 'side' }, stage, landscape), true);
+	assert.equal(isVerticalLayout({ mode: 'side' }, stage, portrait), false);
+	assert.equal(isVerticalLayout({ mode: 'side', orientation: 'horizontal' }, stage, landscape), false);
+	assert.equal(isVerticalLayout({}, stage, landscape), false);
+	assert.equal(isVerticalLayout({ orientation: 'vertical' }, null, portrait), true);
 });

@@ -2,7 +2,9 @@ import type { CompareImage } from '@/hooks/useCompareImage';
 import {
 	type CompareMode,
 	type CompareView,
+	PANE_GAP,
 	type Size,
+	comparePane,
 	panView,
 	placeView,
 	sizeInBox,
@@ -18,15 +20,7 @@ import {
 	useRef
 } from 'react';
 
-const PANE_GAP = 8;
 type Point = { x: number; y: number };
-
-export function comparePane(stage: Size, mode: CompareMode, vertical: boolean): Size {
-	if (mode !== 'side') return stage;
-	return vertical
-		? { width: stage.width, height: Math.max(1, (stage.height - PANE_GAP) / 2) }
-		: { width: Math.max(1, (stage.width - PANE_GAP) / 2), height: stage.height };
-}
 
 function Layer({
 	image,
@@ -111,6 +105,7 @@ function Divider({
 			aria-valuenow={Math.round(position)}
 			aria-valuetext={`${Math.round(position)}% A, ${100 - Math.round(position)}% B`}
 			onKeyDown={onKeyDown}
+			onDoubleClick={event => event.stopPropagation()}
 			onPointerDown={event => {
 				if (event.button !== 0) return;
 				event.stopPropagation();
@@ -228,9 +223,6 @@ export function CompareStage({
 		return () => stage?.removeEventListener('wheel', listener);
 	}, [stageRef]);
 
-	const placed = placeView(view, pane, box);
-	const pannable = box.width * placed.scale > pane.width + 1 || box.height * placed.scale > pane.height + 1;
-
 	const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
 		const previous = pointers.current.get(event.pointerId);
 		if (!previous) return;
@@ -250,8 +242,6 @@ export function CompareStage({
 					box
 				)
 			);
-		} else if (mode === 'slider' && !pannable) {
-			onPositionChange(dividerPosition(event, event.currentTarget, vertical));
 		} else {
 			onViewChange(current => panView(current, next.x - previous.x, next.y - previous.y, pane, box));
 		}
@@ -287,7 +277,17 @@ export function CompareStage({
 			onPointerUp={release}
 			onPointerCancel={release}
 			onLostPointerCapture={release}
-			className={`relative min-h-40 flex-1 touch-none overflow-hidden rounded-lg bg-black outline-none focus-visible:ring-2 focus-visible:ring-accent ${pannable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+			// Selected images would otherwise be dragged out of the window as files.
+			onDragStart={event => event.preventDefault()}
+			onDoubleClick={event => {
+				const point = fromPaneCentre({ x: event.clientX, y: event.clientY });
+				onViewChange(current =>
+					current === 'fit'
+						? zoomView(current, 1 / placeView(current, pane, box).scale, point, pane, box)
+						: 'fit'
+				);
+			}}
+			className="absolute inset-0 cursor-grab touch-none select-none overflow-hidden bg-black outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset active:cursor-grabbing"
 		>
 			{size &&
 				(mode === 'side' ? (
@@ -300,7 +300,7 @@ export function CompareStage({
 						</div>
 						<div
 							aria-hidden
-							className="absolute bg-background"
+							className="absolute bg-white/40"
 							style={
 								vertical
 									? { left: 0, right: 0, top: pane.height, height: PANE_GAP }

@@ -79,7 +79,7 @@ test('all five modes draw both images and keep the zoom', options, () =>
 		const bounds = await stage(page).boundingBox();
 		await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
 		await page.mouse.wheel(0, -500);
-		await page.waitForFunction(() => document.querySelector('output[aria-label="Zoom"]').textContent !== '56%');
+		await page.waitForFunction(() => document.querySelector('output[aria-label="Zoom"]').textContent !== '75%');
 		const zoomed = await zoom(page);
 
 		await page.keyboard.press('2');
@@ -192,7 +192,8 @@ test('different resolutions share a box, with actual pixels, swap and zoom butto
 
 		await page.getByRole('button', { name: 'Actual pixels' }).click();
 		await page.waitForURL(/size=actual/);
-		assert.equal((await size(0))[0], (await size(1))[0] * 4);
+		// Rounded sizes, so four times the small one may be two pixels off.
+		assert.ok(Math.abs((await size(0))[0] - (await size(1))[0] * 4) <= 2);
 		await page.getByRole('button', { name: '100%', exact: true }).click();
 		assert.equal(await zoom(page), '100%');
 		assert.deepEqual(await size(1), [400, 300]);
@@ -370,4 +371,45 @@ test('the selection bar compares exactly two images', options, () =>
 			await fetch(`${fixtureURL}/__fixture`, { method: 'POST' });
 		}
 	})
+);
+
+test('the images fill a wide window and move with the pointer, never as a dragged file', options, () =>
+	withPage(
+		async ({ page }) => {
+			await open(page, undefined, undefined, '?mode=side');
+			const { x, y, width, height } = await stage(page).boundingBox();
+			assert.deepEqual([x, y, width, height], [0, 0, 2200, 1200]);
+			await page.evaluate(() => {
+				window.dragged = 0;
+				window.addEventListener('dragstart', event => {
+					if (!event.defaultPrevented) window.dragged++;
+				});
+			});
+			const left = async () => (await stage(page).getByRole('img').first().boundingBox()).x;
+			const before = await left();
+			// Selected images are what the browser would drag out of the window.
+			await page.keyboard.press('Control+a');
+			await page.mouse.move(500, 600);
+			await page.mouse.down();
+			await page.mouse.move(560, 600, { steps: 6 });
+			await page.mouse.up();
+			assert.equal(await page.evaluate(() => window.dragged), 0);
+			assert.ok(Math.abs((await left()) - before - 60) < 1);
+			await page.mouse.dblclick(500, 600);
+			await page.waitForFunction(() =>
+				[...document.querySelectorAll('button')].some(
+					button => button.textContent === 'Fit' && button.getAttribute('aria-pressed') === 'true'
+				)
+			);
+
+			const mode = page.getByRole('button', { name: 'Slider' });
+			await page.keyboard.press('h');
+			await mode.waitFor({ state: 'hidden' });
+			await page.mouse.move(600, 500);
+			assert.equal(await mode.isVisible(), false);
+			await page.mouse.click(600, 500);
+			await mode.waitFor();
+		},
+		{ viewport: { width: 2200, height: 1200 } }
+	)
 );

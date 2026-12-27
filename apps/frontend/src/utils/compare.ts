@@ -2,7 +2,7 @@ import { publicMediaTarget } from '@/utils/publicMedia';
 
 export const COMPARE_MODES = ['slider', 'side', 'overlay', 'difference', 'blink'] as const;
 export type CompareMode = (typeof COMPARE_MODES)[number];
-export type CompareSearch = { mode?: CompareMode; orientation?: 'vertical'; size?: 'actual' };
+export type CompareSearch = { mode?: CompareMode; orientation?: 'horizontal' | 'vertical'; size?: 'actual' };
 
 export type Size = { readonly width: number; readonly height: number };
 /** Pixels per image pixel, and the offset of the image centre from the pane centre. `fit` follows the pane size. */
@@ -10,6 +10,7 @@ export type CompareView = 'fit' | { readonly scale: number; readonly x: number; 
 type Placement = Exclude<CompareView, 'fit'>;
 
 const MAX_SCALE = 32;
+export const PANE_GAP = 2;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** Only stored filenames, never a path or URL. */
@@ -25,9 +26,24 @@ export function parseCompareSearch(search: Record<string, unknown>): CompareSear
 	const mode = COMPARE_MODES.find(value => value === search.mode);
 	return {
 		mode: mode === 'slider' ? undefined : mode,
-		orientation: search.orientation === 'vertical' ? 'vertical' : undefined,
+		orientation:
+			search.orientation === 'vertical' || search.orientation === 'horizontal' ? search.orientation : undefined,
 		size: search.size === 'actual' ? 'actual' : undefined
 	};
+}
+
+export function comparePane(stage: Size, mode: CompareMode, vertical: boolean): Size {
+	if (mode !== 'side') return stage;
+	return vertical
+		? { width: stage.width, height: Math.max(1, (stage.height - PANE_GAP) / 2) }
+		: { width: Math.max(1, (stage.width - PANE_GAP) / 2), height: stage.height };
+}
+
+/** Without a chosen layout, side by side uses the one that shows the images larger. */
+export function isVerticalLayout({ mode, orientation }: CompareSearch, stage: Size | null, box: Size): boolean {
+	if (orientation) return orientation === 'vertical';
+	if (mode !== 'side' || !stage) return false;
+	return fitScale(comparePane(stage, mode, true), box) > fitScale(comparePane(stage, mode, false), box);
 }
 
 /** The box holds both images at their native size, so neither is shrunk before zooming. */
@@ -55,11 +71,11 @@ export function fitScale(pane: Size, box: Size): number {
 	return Math.min(pane.width / box.width, pane.height / box.height, MAX_SCALE);
 }
 
-/** Resolve the view for a pane. An image larger than the pane cannot leave a gap, a smaller one stays centred. */
+/** Resolve the view for a pane. The images can be dragged freely until their edge reaches the centre of the pane. */
 export function placeView(view: CompareView, pane: Size, box: Size): Placement {
 	if (view === 'fit') return { scale: fitScale(pane, box), x: 0, y: 0 };
-	const limitX = Math.max(0, (box.width * view.scale - pane.width) / 2);
-	const limitY = Math.max(0, (box.height * view.scale - pane.height) / 2);
+	const limitX = (box.width * view.scale) / 2;
+	const limitY = (box.height * view.scale) / 2;
 	return { scale: view.scale, x: clamp(view.x, -limitX, limitX), y: clamp(view.y, -limitY, limitY) };
 }
 
