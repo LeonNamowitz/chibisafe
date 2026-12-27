@@ -7,13 +7,15 @@ import { FileVideoPreview } from '@/components/Masonries/files/FileVideoPreview'
 import { PublicFileDetails, PublicPreviewContext } from '@/components/library/PublicFileDetails';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/Menu';
 import { modalContentStyles, modalOverlayStyles } from '@/components/ui/Modal';
 import { Tooltip, TooltipContent } from '@/components/ui/Tooltip';
 import type { usePublicViewer } from '@/hooks/usePublicViewer';
 import { buttonStyles } from '@/styles/ui/button';
 import { copyText } from '@/utils/clipboard';
+import { compareHref } from '@/utils/compare';
 import { type PublicFile, publicFileURL, publicPreviewFile } from '@/utils/publicFiles';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, LinkIcon, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Columns2, Download, ExternalLink, LinkIcon, Loader2, X } from 'lucide-react';
 import { type TouchEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Modal, ModalOverlay } from 'react-aria-components';
 import { toast } from 'sonner';
@@ -94,14 +96,67 @@ function PublicPreview({
 	return <FileTextPreview data={data} isAdmin={false} />;
 }
 
+const isImage = (file: PublicFile | null | undefined): file is PublicFile =>
+	Boolean(file?.fileMetadata?.mimeType?.startsWith('image/'));
+
+function CompareMenu({
+	file,
+	nextFile,
+	marked,
+	onMark
+}: {
+	readonly file: PublicFile;
+	readonly nextFile: PublicFile | undefined;
+	readonly marked: PublicFile | null;
+	readonly onMark: (file: PublicFile | null) => void;
+}) {
+	const isMarked = marked?.uuid === file.uuid;
+	const link = { target: '_blank', rel: 'noopener noreferrer' };
+	return (
+		<Menu respectScreen={false}>
+			<MenuTrigger aria-label="Compare" className={toolbarButton} size="icon" variant="unset">
+				<Columns2 aria-hidden size={22} />
+			</MenuTrigger>
+			<MenuContent aria-label="Compare images" placement="bottom" offset={8}>
+				<MenuItem
+					{...link}
+					isDisabled={!isImage(nextFile)}
+					href={isImage(nextFile) ? compareHref(file.filename, nextFile.filename) : undefined}
+				>
+					{isImage(nextFile) ? 'Compare with next' : 'Compare with next (the next file is not an image)'}
+				</MenuItem>
+				{marked && !isMarked && (
+					<MenuItem {...link} href={compareHref(marked.filename, file.filename)}>
+						{`Compare with marked image (${marked.filename})`}
+					</MenuItem>
+				)}
+				<MenuItem
+					onAction={() => {
+						onMark(isMarked ? null : file);
+						if (!isMarked) toast.success('Marked. Open another image to compare it.');
+					}}
+				>
+					{isMarked ? 'Remove mark' : 'Mark for compare'}
+				</MenuItem>
+			</MenuContent>
+		</Menu>
+	);
+}
+
 function PublicViewerToolbar({
 	file,
+	nextFile,
+	marked,
+	onMark,
 	position,
 	count,
 	loading,
 	onClose
 }: {
 	readonly file: PublicFile;
+	readonly nextFile: PublicFile | undefined;
+	readonly marked: PublicFile | null;
+	readonly onMark: (file: PublicFile | null) => void;
 	readonly position: number;
 	readonly count: number;
 	readonly loading: boolean;
@@ -118,10 +173,10 @@ function PublicViewerToolbar({
 		);
 	};
 	return (
-		<div className="fixed inset-x-0 top-0 z-10 flex min-h-24 w-fit max-w-full items-center justify-center gap-2 justify-self-center p-4">
+		<div className="fixed inset-x-0 top-0 z-10 flex min-h-24 w-fit max-w-full items-center justify-center gap-1 justify-self-center px-2 py-4 sm:gap-2 sm:px-4">
 			<output
 				aria-label={`File ${position} of ${count}`}
-				className="flex min-w-20 items-center justify-center gap-2 whitespace-nowrap text-sm text-highlight tabular-nums"
+				className="flex min-w-16 items-center justify-center gap-2 whitespace-nowrap text-sm text-highlight tabular-nums"
 			>
 				{loading ? (
 					<Loader2 aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />
@@ -158,6 +213,7 @@ function PublicViewerToolbar({
 				</Link>
 				<TooltipContent>Download</TooltipContent>
 			</Tooltip>
+			{isImage(file) && <CompareMenu file={file} nextFile={nextFile} marked={marked} onMark={onMark} />}
 			<Button aria-label="Close preview" className={toolbarButton} size="icon" variant="unset" onPress={onClose}>
 				<X aria-hidden size={22} />
 			</Button>
@@ -179,6 +235,7 @@ export function PublicViewer({ viewer }: { readonly viewer: ReturnType<typeof us
 	const [last, setLast] = useState(current);
 	if (current && (current.file !== last?.file || current.position !== last.position)) setLast(current);
 	const shown = current ?? last;
+	const [marked, setMarked] = useState<PublicFile | null>(null);
 
 	useEventListener('keydown', event => {
 		if (
@@ -190,7 +247,7 @@ export function PublicViewer({ viewer }: { readonly viewer: ReturnType<typeof us
 			event.shiftKey ||
 			(event.target instanceof HTMLElement &&
 				event.target.closest(
-					'input, textarea, select, [contenteditable], media-controller, [data-text-preview]'
+					'input, textarea, select, [contenteditable], [role="menu"], media-controller, [data-text-preview]'
 				))
 		)
 			return;
@@ -219,6 +276,9 @@ export function PublicViewer({ viewer }: { readonly viewer: ReturnType<typeof us
 							<ClosedSignal onClosed={viewer.onClosed} />
 							<PublicViewerToolbar
 								file={shown.file}
+								nextFile={nextFile}
+								marked={marked}
+								onMark={setMarked}
 								position={shown.position}
 								count={count}
 								loading={loading}

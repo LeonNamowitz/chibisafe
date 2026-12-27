@@ -4,6 +4,7 @@ import { TextField } from '@/components/ui/TextField';
 import { useLibraryMutation } from '@/hooks/useLibrary';
 import { useViewer } from '@/hooks/useViewer';
 import type { FileWithFileMetadata } from '@/store/filesMasonry';
+import { compareHref } from '@/utils/compare';
 import { getModerationTargets } from '@/utils/fileModeration';
 import { useState } from 'react';
 import { LibraryError } from './LibraryError';
@@ -52,6 +53,10 @@ export function FileActions({
 					: canEdit
 	);
 	const membership = action === 'memberships';
+	const selected = uuids.flatMap(uuid => files.find(file => file.uuid === uuid) ?? []);
+	const canCompare =
+		selected.length === 2 &&
+		selected.every(file => !file.quarantineFile && file.fileMetadata?.mimeType?.startsWith('image/'));
 	if (!uuids.length && !action) return null;
 	function complete() {
 		setAction(null);
@@ -70,7 +75,7 @@ export function FileActions({
 	return (
 		<>
 			<SelectionBar count={uuids.length} onReset={onComplete} onSelectAll={onSelectAll}>
-				{availableActions.length > 0 && (
+				{uuids.length > 0 && (
 					<Menu respectScreen={false}>
 						<MenuTrigger variant="filled">Actions</MenuTrigger>
 						<MenuContent aria-label="File actions" placement="top end">
@@ -91,6 +96,14 @@ export function FileActions({
 										: labels[item]}
 								</MenuItem>
 							))}
+							<MenuItem
+								isDisabled={!canCompare}
+								href={canCompare ? compareHref(selected[0].filename, selected[1].filename) : undefined}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{canCompare ? 'Compare images' : 'Compare images (select exactly two images)'}
+							</MenuItem>
 						</MenuContent>
 					</Menu>
 				)}

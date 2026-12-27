@@ -26,6 +26,7 @@ import { Route as DefaultDashboardFoldersRouteImport } from './routes/_default._
 import { Route as DefaultDashboardTagsRouteImport } from './routes/_default._dashboard.tags'
 import { Route as DefaultDashboardUploadsRouteImport } from './routes/_default._dashboard.uploads'
 import { Route as DefaultShareShareIdentifierRouteImport } from './routes/_default.share.$shareIdentifier'
+import { Route as CompareABRouteImport } from './routes/compare.$a.$b'
 import { Route as OgShareSplatRouteImport } from './routes/og.share.$'
 import { Route as OgVideoSplatRouteImport } from './routes/og.video.$'
 import { Route as DefaultDashboardAccountApiKeysRouteImport } from './routes/_default._dashboard.account.api-keys'
@@ -131,6 +132,11 @@ const DefaultShareShareIdentifierRoute =
     path: '/share/$shareIdentifier',
     getParentRoute: () => DefaultRoute,
   } as any)
+const CompareABRoute = CompareABRouteImport.update({
+  id: '/compare/$a/$b',
+  path: '/compare/$a/$b',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OgShareSplatRoute = OgShareSplatRouteImport.update({
   id: '/og/share/$',
   path: '/og/share/$',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/tags': typeof DefaultDashboardTagsRouteWithChildren
   '/uploads': typeof DefaultDashboardUploadsRoute
   '/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
+  '/compare/$a/$b': typeof CompareABRoute
   '/og/share/$': typeof OgShareSplatRoute
   '/og/video/$': typeof OgVideoSplatRoute
   '/account/api-keys': typeof DefaultDashboardAccountApiKeysRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DefaultDashboardDashboardRoute
   '/uploads': typeof DefaultDashboardUploadsRoute
   '/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
+  '/compare/$a/$b': typeof CompareABRoute
   '/og/share/$': typeof OgShareSplatRoute
   '/og/video/$': typeof OgVideoSplatRoute
   '/account/api-keys': typeof DefaultDashboardAccountApiKeysRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_default/_dashboard/tags': typeof DefaultDashboardTagsRouteWithChildren
   '/_default/_dashboard/uploads': typeof DefaultDashboardUploadsRoute
   '/_default/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
+  '/compare/$a/$b': typeof CompareABRoute
   '/og/share/$': typeof OgShareSplatRoute
   '/og/video/$': typeof OgVideoSplatRoute
   '/_default/_dashboard/account/api-keys': typeof DefaultDashboardAccountApiKeysRoute
@@ -370,6 +379,7 @@ export interface FileRouteTypes {
     | '/tags'
     | '/uploads'
     | '/share/$shareIdentifier'
+    | '/compare/$a/$b'
     | '/og/share/$'
     | '/og/video/$'
     | '/account/api-keys'
@@ -404,6 +414,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/uploads'
     | '/share/$shareIdentifier'
+    | '/compare/$a/$b'
     | '/og/share/$'
     | '/og/video/$'
     | '/account/api-keys'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/_default/_dashboard/tags'
     | '/_default/_dashboard/uploads'
     | '/_default/share/$shareIdentifier'
+    | '/compare/$a/$b'
     | '/og/share/$'
     | '/og/video/$'
     | '/_default/_dashboard/account/api-keys'
@@ -471,6 +483,7 @@ export interface RootRouteChildren {
   AuthRegisterRoute: typeof AuthRegisterRoute
   BrandingImageRoute: typeof BrandingImageRoute
   OgSiteDotpngRoute: typeof OgSiteDotpngRoute
+  CompareABRoute: typeof CompareABRoute
   OgShareSplatRoute: typeof OgShareSplatRoute
   OgVideoSplatRoute: typeof OgVideoSplatRoute
 }
@@ -595,6 +608,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/share/$shareIdentifier'
       preLoaderRoute: typeof DefaultShareShareIdentifierRouteImport
       parentRoute: typeof DefaultRoute
+    }
+    '/compare/$a/$b': {
+      id: '/compare/$a/$b'
+      path: '/compare/$a/$b'
+      fullPath: '/compare/$a/$b'
+      preLoaderRoute: typeof CompareABRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/og/share/$': {
       id: '/og/share/$'
@@ -856,6 +876,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRegisterRoute: AuthRegisterRoute,
   BrandingImageRoute: BrandingImageRoute,
   OgSiteDotpngRoute: OgSiteDotpngRoute,
+  CompareABRoute: CompareABRoute,
   OgShareSplatRoute: OgShareSplatRoute,
   OgVideoSplatRoute: OgVideoSplatRoute,
 }
