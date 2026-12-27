@@ -1,21 +1,29 @@
 import { LibraryError } from '@/components/library/LibraryError';
-import { LIBRARY_PAGE_SIZE, Pagination } from '@/components/library/Pagination';
+import { Pagination } from '@/components/library/Pagination';
 import { PublicFilesMasonry } from '@/components/library/PublicFilesMasonry';
+import { PublicViewer } from '@/components/library/PublicViewer';
 import { Button } from '@/components/ui/Button';
 import { DownloadLink } from '@/components/ui/DownloadLink';
 import { useGallerySearch } from '@/hooks/useGallerySearch';
-import { publicAPIClient } from '@/lib/openAPIClient';
+import { usePublicViewer } from '@/hooks/usePublicViewer';
 import { PUBLIC_INDEX } from '@/utils/crawling';
 import { parseLibraryPage } from '@/utils/libraryPagination';
+import { parsePublicFileSearch, publicFilesQueryOptions } from '@/utils/publicFiles';
 import { publicFolderQueryOptions } from '@/utils/publicFolderQuery';
 import { folderSharingImage, sharingMetadata } from '@/utils/sharingMetadata';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 export const Route = createFileRoute('/_default/share/$shareIdentifier')({
-	validateSearch: (search: Record<string, unknown>) => ({ page: parseLibraryPage(search.page) }),
+	validateSearch: (search: Record<string, unknown>) => ({
+		page: parseLibraryPage(search.page),
+		file: parsePublicFileSearch(search.file)
+	}),
+	// Moving between files in the viewer must not reload the folder. The file requests still enforce expiry.
+	shouldReload: ({ cause, location }) =>
+		cause === 'stay' && 'file' in location.search && location.search.file ? false : undefined,
 	loader: async ({ params, context }) => {
 		if (!/^[A-Za-z0-9_-]{1,128}$/.test(params.shareIdentifier)) throw notFound();
 		const folder = await context.queryClient.fetchQuery(publicFolderQueryOptions(params.shareIdentifier));
@@ -56,25 +64,26 @@ function Page() {
 }
 
 function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
-	const { page, setPage } = useGallerySearch();
+	const { page, updateSearch } = useGallerySearch();
+	const { file: identifier } = Route.useSearch();
 	const [acknowledged, setAcknowledged] = useState(false);
 	const folder = useQuery(publicFolderQueryOptions(shareIdentifier));
-	const files = useQuery({
-		queryKey: ['library', 'public-files', shareIdentifier, page],
-		enabled: !!folder.data,
-		queryFn: async ({ signal }) => {
-			const { data, error } = await publicAPIClient.GET('/api/v1/folders/public/{shareIdentifier}/files', {
-				params: {
-					path: { shareIdentifier },
-					query: { limit: LIBRARY_PAGE_SIZE, offset: page * LIBRARY_PAGE_SIZE }
-				},
-				signal
-			});
-			if (error || !data) throw new Error(error?.message ?? 'Unable to load shared files.');
-			return data;
-		}
-	});
+	const files = useQuery({ ...publicFilesQueryOptions(shareIdentifier, page), enabled: !!folder.data });
 	const concealed = Boolean(folder.data?.isNSFW && !acknowledged);
+	const viewer = usePublicViewer({
+		shareIdentifier,
+		page,
+		identifier,
+		enabled: Boolean(folder.data) && !concealed
+	});
+	// Choosing another page drops a linked file. Correcting an out-of-range page keeps it.
+	const setPage = useCallback(
+		(target: number, { replace = false }: { replace?: boolean } = {}) => {
+			const patch = { page: target > 0 ? target + 1 : undefined, ...(replace ? {} : { file: undefined }) };
+			updateSearch(patch, replace, !replace);
+		},
+		[updateSearch]
+	);
 	if (folder.data === null) return <UnavailableFolder />;
 	return (
 		<main className="min-w-0 p-4">
@@ -85,6 +94,7 @@ function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
 					<DownloadLink href={`/api/v1/folders/public/${encodeURIComponent(shareIdentifier)}/zip`} />
 				)}
 			</header>
+			<PublicViewer viewer={viewer} />
 			<LibraryError error={folder.error} retry={() => void folder.refetch()} />
 			{folder.isPending && <output>Loading folder…</output>}
 			{folder.data && (
@@ -112,7 +122,12 @@ function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
 								className={concealed ? 'pointer-events-none select-none blur-xl' : undefined}
 							>
 								{files.data.results.length ? (
-									<PublicFilesMasonry files={files.data.results} />
+									<PublicFilesMasonry
+										files={files.data.results}
+										onOpen={viewer.open}
+										focusRequest={viewer.focusRequest}
+										onFocused={viewer.clearFocusRequest}
+									/>
 								) : (
 									<p className="p-4 text-sm text-default">No files found.</p>
 								)}

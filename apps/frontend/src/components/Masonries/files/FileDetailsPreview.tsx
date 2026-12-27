@@ -1,3 +1,4 @@
+import { PublicFileDetails, usePublicPreview } from '@/components/library/PublicFileDetails';
 import { Button } from '@/components/ui/Button';
 import type { FileWithFileMetadata } from '@/store/filesMasonry';
 import { buttonStyles } from '@/styles/ui/button';
@@ -14,6 +15,7 @@ export function FileDetailsPreview({
 	readonly reason?: string;
 	readonly retry?: () => void;
 }) {
+	if (usePublicPreview()) return <PublicFileDetails data={data} reason={reason} retry={retry} />;
 	return (
 		<div className="w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-12rem)] overflow-y-auto p-5 md:p-6">
 			<h2 className="break-words text-lg font-medium text-highlight">

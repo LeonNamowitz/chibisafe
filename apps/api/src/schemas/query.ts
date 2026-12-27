@@ -31,4 +31,9 @@ export const publicFilesQuerySchema = paginationQuerySchema.extend({
 	query: z.string().trim().max(200).optional(),
 	type: z.enum(['all', 'image', 'video', 'audio', 'document', 'other']).optional(),
 	sort: fileSortSchema.optional(),
+	around: z
+		.string()
+		.regex(/^[A-Za-z0-9_-]{1,128}$/)
+		.meta({ description: 'Return the page that contains this file identifier. Overrides offset.' })
+		.optional(),
 });

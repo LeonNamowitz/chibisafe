@@ -7038,6 +7038,7 @@ export type paths = {
                     query?: string;
                     type?: "all" | "image" | "video" | "audio" | "document" | "other";
                     sort?: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
+                    around?: string;
                 };
                 header?: never;
                 path: {
@@ -7098,6 +7099,8 @@ export type paths = {
                                     hash: string | null;
                                 } | null;
                             }[];
+                            /** @description Offset of the returned page when it was located with around */
+                            offset?: number;
                         };
                     };
                 };

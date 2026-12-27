@@ -189,6 +189,10 @@ export const folderGetPublicFilesResponseSchema = countResultsSchema(
 		fileMetadata: fileMetadataSchema.omit({ originalFilename: true, ip: true, ...privateSourceFields }).nullable(),
 	}),
 	'List of files',
-).meta({
-	description: 'Response for listing files',
-});
+)
+	.extend({
+		offset: z.number().optional().meta({ description: 'Offset of the returned page when it was located with around' }),
+	})
+	.meta({
+		description: 'Response for listing files',
+	});

@@ -243,7 +243,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { shareIdentifier } = request.params;
-			const { limit = 50, offset = 0, query, type = 'all', sort = 'newest' } = request.query;
+			const { limit = 50, offset = 0, query, type = 'all', sort = 'newest', around } = request.query;
 
 			const dbFolder = db
 				.select({
@@ -266,7 +266,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 			const cacheKey = createResponseCacheKey({
 				scope: `share:${shareIdentifier}`,
 				route: '/api/v1/folders/public/:shareIdentifier/files',
-				query: { limit, offset, query: query ?? '', type, sort },
+				query: { limit, offset, query: query ?? '', type, sort, around: around ?? '' },
 				revisions: await getRevisionToken(getPublicFolderRevisionKey(shareIdentifier)),
 			});
 			const payload = await getCachedValue({
@@ -287,6 +287,27 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 						largest: sql`${fileMetadata.size} DESC, ${files.id} DESC`,
 						smallest: sql`${fileMetadata.size} ASC, ${files.id} DESC`,
 					};
+					let pageOffset = offset;
+					if (around) {
+						const ranked = db
+							.select({
+								identifier: files.identifier,
+								position: sql<number>`row_number() over (order by ${orders[sort]})`.as('position'),
+							})
+							.from(filesToFolders)
+							.innerJoin(files, eq(filesToFolders.file_id, files.id))
+							.leftJoin(fileMetadata, eq(files.id, fileMetadata.file_id))
+							.leftJoin(quarantineFiles, eq(files.id, quarantineFiles.file_id))
+							.where(condition)
+							.as('ranked');
+						const target = db
+							.select({ position: ranked.position })
+							.from(ranked)
+							.where(eq(ranked.identifier, around))
+							.get();
+						if (!target) return null;
+						pageOffset = Math.floor((target.position - 1) / limit) * limit;
+					}
 					const paginationSubquery = db
 						.select({
 							fileId: filesToFolders.file_id,
@@ -298,7 +319,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 						.where(condition)
 						.orderBy(orders[sort])
 						.limit(limit)
-						.offset(offset)
+						.offset(pageOffset)
 						.as('paginationSubquery');
 
 					const countQuery = db
@@ -341,9 +362,14 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 						fileMetadata: file.fileMetadata?.uuid ? { ...file.fileMetadata, hash: null } : null,
 					}));
 
-					return { count: countQuery?.count ?? 0, results: markNSFWFiles(formattedResults) };
+					return {
+						count: countQuery?.count ?? 0,
+						results: markNSFWFiles(formattedResults),
+						...(around ? { offset: pageOffset } : {}),
+					};
 				},
 			});
+			if (!payload) return reply.status(404).send({ message: 'File not found' });
 			return reply.send(payload);
 		},
 	);

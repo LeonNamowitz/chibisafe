@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 // Isolated backend for browser navigation checks. Never point these tests at a real instance.
 import http from 'node:http';
 import { pdfFixture } from './pdf.mjs';
+import { servePublicViewer } from './public-viewer.mjs';
 import { emptyStatisticsFixture, statisticsFixture } from './statistics.ts';
 const user = {
 	uuid: 'navigation-fixture',
@@ -152,6 +153,7 @@ http.createServer(async (req, res) => {
 	}
 	const entry = { path, search: url.search, method: req.method };
 	requests.push(entry);
+	if (servePublicViewer(url, res)) return;
 	if (path === '/api/v1/settings' && siteName != null) {
 		if (req.method === 'PATCH') {
 			let body = '';

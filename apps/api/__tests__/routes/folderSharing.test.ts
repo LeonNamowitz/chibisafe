@@ -547,6 +547,28 @@ test('public file search filters before pagination and never searches private na
 	])
 		expect((await get(`sort=${sort}&limit=1`)).results[0].filename).toBe(name);
 	expect((await request('GET', `${path}?type=invalid`, undefined, '')).statusCode).toBe(400);
+	for (const sort of ['newest', 'oldest', 'name-asc', 'name-desc', 'largest', 'smallest']) {
+		const { count, results } = await get(`sort=${sort}`);
+		for (const [index, file] of results.entries()) {
+			const located = await get(`sort=${sort}&limit=2&offset=99&around=${file.identifier}`);
+			expect(located.offset).toBe(Math.floor(index / 2) * 2);
+			expect(located.count).toBe(count);
+			expect(located.results).toEqual(results.slice(located.offset, located.offset + 2));
+		}
+	}
+	// Quarantined files, files outside the folder and unknown identifiers are indistinguishable.
+	const concealed = db
+		.select({ identifier: files.identifier, filename: files.filename })
+		.from(files)
+		.all()
+		.filter(({ filename }) => ['hidden.png', 'outside.png'].includes(filename));
+	expect(concealed).toHaveLength(2);
+	for (const identifier of [...concealed.map((file) => file.identifier), 'unknown']) {
+		const response = await request('GET', `${path}?around=${identifier}`, undefined, '');
+		expect(response.statusCode).toBe(404);
+		expect(response.json()).toEqual({ message: 'File not found' });
+	}
+	expect((await request('GET', `${path}?around=..%2Fsecret`, undefined, '')).statusCode).toBe(400);
 	await request('DELETE', `/api/v1/folders/public-search/share/${share.uuid}`);
 	expect((await request('GET', `${path}?query=Alpha`, undefined, '')).statusCode).toBe(404);
 });
