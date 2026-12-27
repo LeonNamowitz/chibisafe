@@ -44,6 +44,8 @@
 		"react-aria": "^3.52.1",
 		"react-aria-components": "^1.21.1",
 		"react-dom": "^19.2.0",
+		"react-markdown": "^10.1.0",
+		"remark-gfm": "^4.0.1",
 		"satori": "^0.34.0",
 		"set-cookie-parser": "^2.7.1",
 		"sharp": "^0.35.5",

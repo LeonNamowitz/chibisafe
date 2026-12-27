@@ -1657,6 +1657,62 @@ export type paths = {
         };
         trace?: never;
     };
+    "/api/v1/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a text page such as the privacy policy */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: "privacy-policy" | "terms-of-service" | "rules" | "faq";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SitePage"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotFound"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InternalServerError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/passkey/login-options": {
         parameters: {
             query?: never;
@@ -2770,6 +2826,33 @@ export type paths = {
                         };
                         addDuplicatesToFolder?: {
                             value: boolean;
+                        };
+                        includeOriginalFilename?: {
+                            value: boolean;
+                        };
+                        rateLimitMax?: {
+                            value: number;
+                        };
+                        rateLimitWindowSeconds?: {
+                            value: number;
+                        };
+                        siteDescription?: {
+                            value: string;
+                        };
+                        siteKeywords?: {
+                            value: string;
+                        };
+                        privacyPolicyPageContent?: {
+                            value: string;
+                        };
+                        termsOfServicePageContent?: {
+                            value: string;
+                        };
+                        rulesPageContent?: {
+                            value: string;
+                        };
+                        faqPageContent?: {
+                            value: string;
                         };
                     };
                 };
@@ -9566,6 +9649,165 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/files/anonymous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the files that have no owner
+         * @description Requires Manage files permission. Files lose their owner when an account is deleted, so those are included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnonymousFiles"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unauthorized"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Forbidden"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InternalServerError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/files/purge-anonymous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permanently delete every file that has no owner
+         * @description Requires Manage files permission. Includes quarantined files and files of deleted accounts. Fails when the count has changed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The file count shown to the person who confirmed */
+                        count: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BadRequest"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unauthorized"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Forbidden"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InternalServerError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -9854,6 +10096,11 @@ export type components = {
              */
             updatedAt: string;
         };
+        /** @description A text page written by the site managers */
+        SitePage: {
+            /** @description Markdown source. Render it without raw HTML. */
+            content: string;
+        };
         /** @description Permissions of the role */
         RolePermissions: components["schemas"]["Permissions"];
         /** @description Settings object */
@@ -9973,6 +10220,66 @@ export type components = {
                 value: boolean;
                 public: boolean;
             };
+            includeOriginalFilename: {
+                /** @constant */
+                type: "boolean";
+                value: boolean;
+                public: boolean;
+            };
+            rateLimitMax: {
+                /** @constant */
+                type: "number";
+                value: number;
+                public: boolean;
+            };
+            rateLimitWindowSeconds: {
+                /** @constant */
+                type: "number";
+                value: number;
+                public: boolean;
+            };
+            siteDescription: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            siteKeywords: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            privacyPolicyPageContent: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            termsOfServicePageContent: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            rulesPageContent: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            faqPageContent: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            publishedPages: {
+                /** @constant */
+                type: "array";
+                value: ("privacy-policy" | "terms-of-service" | "rules" | "faq")[];
+                public: boolean;
+            };
         };
         /** @description Public settings object */
         PublicSettings: {
@@ -10040,6 +10347,24 @@ export type components = {
                 /** @constant */
                 type: "boolean";
                 value: boolean;
+                public: boolean;
+            };
+            siteDescription: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            siteKeywords: {
+                /** @constant */
+                type: "string";
+                value: string;
+                public: boolean;
+            };
+            publishedPages: {
+                /** @constant */
+                type: "array";
+                value: ("privacy-policy" | "terms-of-service" | "rules" | "faq")[];
                 public: boolean;
             };
         };
@@ -10674,6 +10999,13 @@ export type components = {
                 status: "unknown" | "pending" | "completed" | "failed" | "skipped";
                 count: number;
             }[];
+        };
+        /** @description Files uploaded without an account or whose owner was deleted */
+        AnonymousFiles: {
+            /** @description Files without an owner, including quarantined files */
+            count: number;
+            /** @description Total size in bytes */
+            totalSize: number;
         };
     };
     responses: never;

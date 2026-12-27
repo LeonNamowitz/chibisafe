@@ -25,6 +25,7 @@ import { ADMIN_SESSION_COOKIE_NAME, SESSION_COOKIE_NAME } from '@/util/cookie.ts
 import { exifTool } from '@/util/exifTool.ts';
 import { canPreviewVideo, getAvailableMediaPath, retryMediaCleanup } from '@/util/mediaAvailability.ts';
 import { mediaRoutes } from '@/util/mediaRoutes.ts';
+import { globalRateLimit } from '@/util/rateLimit.ts';
 import { getTrustProxy } from '@/util/trustProxy.ts';
 import { getTrustedOrigins, isTrustedOrigin } from '@/util/trustedOrigins.ts';
 import { getUploadStorageSettings } from '@/util/uploadStorageSettings.ts';
@@ -34,7 +35,13 @@ export async function buildApp(): Promise<ApiApp> {
 	const trustedOrigins = getTrustedOrigins();
 	const trustProxy = getTrustProxy();
 
-	const app = fastify({ loggerInstance: logger, bodyLimit: 1_024 * 1_024, trustProxy });
+	const app = fastify({
+		loggerInstance: logger,
+		bodyLimit: 1_024 * 1_024,
+		trustProxy,
+		// Stored names can hold the original name. The default of 100 characters would hide their video previews.
+		routerOptions: { maxParamLength: 256 },
+	});
 	app.setValidatorCompiler(validatorCompiler);
 	app.setSerializerCompiler(serializerCompiler);
 	app.withTypeProvider<FastifyZodOpenApiTypeProvider>();
@@ -88,7 +95,9 @@ export async function buildApp(): Promise<ApiApp> {
 	});
 	app.register(rateLimit, {
 		global: true,
-		errorResponseBuilder: () => ({ status: 429, message: 'Too many requests' }),
+		...globalRateLimit,
+		// The error handler below answers 500 for anything that is not an Error.
+		errorResponseBuilder: () => Object.assign(new Error('Too many requests'), { statusCode: 429 }),
 	});
 	app.setNotFoundHandler((_request, reply) => reply.status(404).send({ message: 'Not found' }));
 	app.register(multipart, { limits: { fileSize: 90 * 1_024 * 1_024 } });

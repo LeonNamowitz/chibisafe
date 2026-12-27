@@ -26,6 +26,7 @@ describe('sharing metadata and crawling over production HTTP', { skip: process.e
 	const defaultSiteName = 'change-me';
 	let siteName = defaultSiteName;
 	let minimalist = false;
+	let siteTexts = {};
 	const settingsRequest = { path: '/api/v1/settings', cookie: null };
 	const folderRequest = { path: '/api/v1/folders/public/public', cookie: null };
 	const requests = [];
@@ -112,8 +113,13 @@ describe('sharing metadata and crawling over production HTTP', { skip: process.e
 					return Response.json({
 						siteName: { value: siteName },
 						useMinimalHomepage: { value: minimalist },
-						anonymousUploadsEnabled: { value: false }
+						anonymousUploadsEnabled: { value: false },
+						...siteTexts
 					});
+				if (path === '/api/v1/pages/rules')
+					return Response.json({ content: 'No <script>alert(1)</script> here.' });
+				if (path.startsWith('/api/v1/pages/'))
+					return Response.json({ message: 'Page not found' }, { status: 404 });
 				if (path.startsWith('/api/v1/folders/public/')) {
 					if (path.endsWith('/missing') || (path.endsWith('/revoke') && revoked))
 						return Response.json({ message: 'Folder not found' }, { status: 404 });
@@ -299,6 +305,41 @@ describe('sharing metadata and crawling over production HTTP', { skip: process.e
 		assert.deepEqual(meta(html, 'twitter:title'), [`Photos <summer> & friends | ${siteName}`]);
 		assert.match(html, /<h1[^>]*>Photos &lt;summer&gt; &amp; friends<\/h1>/);
 		assert.deepEqual(requests.slice(start), [settingsRequest, folderRequest]);
+	});
+
+	test('site texts reach the metadata and footer, and text pages answer crawlers without running scripts', async () => {
+		siteTexts = {
+			siteDescription: { value: 'Files of a small club' },
+			siteKeywords: { value: 'club, files' },
+			publishedPages: { value: ['rules'] }
+		};
+		try {
+			const home = await (await fetch(baseURL)).text();
+			assert.deepEqual(meta(home, 'description'), ['Files of a small club']);
+			assert.deepEqual(meta(home, 'og:description'), ['Files of a small club']);
+			assert.deepEqual(meta(home, 'keywords'), ['club, files']);
+			assert.match(home, /href="\/rules"/);
+			assert.doesNotMatch(home, /href="\/(?:faq|privacy-policy|terms-of-service)"/);
+			const album = await (await fetch(`${baseURL}/share/public`)).text();
+			assert.deepEqual(meta(album, 'og:description'), ['A public collection']);
+
+			const start = requests.length;
+			const page = await fetch(`${baseURL}/rules`, { headers: { 'User-Agent': 'Googlebot' } });
+			const html = await page.text();
+			assert.equal(page.status, 200);
+			assert.equal(page.headers.get('x-robots-tag'), 'index, follow, noarchive');
+			assert.deepEqual(meta(html, 'og:url'), ['https://vault.test/rules']);
+			assert.deepEqual(meta(html, 'robots'), ['index, follow, noarchive']);
+			assert.match(html.replaceAll('<!-- -->', ''), /No &lt;script&gt;alert\(1\)&lt;\/script&gt; here/);
+			assert.doesNotMatch(html, /<script>alert/);
+			assert.deepEqual(requests.slice(start), [settingsRequest, { path: '/api/v1/pages/rules', cookie: null }]);
+
+			const missing = await fetch(`${baseURL}/faq`, { headers: { 'User-Agent': 'Googlebot' } });
+			assert.equal(missing.status, 404);
+			assert.match(missing.headers.get('x-robots-tag') ?? '', /^noindex/);
+		} finally {
+			siteTexts = {};
+		}
 	});
 
 	test('renaming the instance refreshes both card images and keeps onboarding names visible', async () => {

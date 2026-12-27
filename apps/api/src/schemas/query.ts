@@ -33,7 +33,7 @@ export const publicFilesQuerySchema = paginationQuerySchema.extend({
 	sort: fileSortSchema.optional(),
 	around: z
 		.string()
-		.regex(/^[A-Za-z0-9_-]{1,128}$/)
+		.regex(/^[A-Za-z0-9_-]{1,256}$/)
 		.meta({ description: 'Return the page that contains this file identifier. Overrides offset.' })
 		.optional(),
 });

@@ -1,6 +1,7 @@
 import { HomeUploader } from '@/components/HomeUploader';
 import { InteractiveSiteLogo } from '@/components/InteractiveSiteLogo';
 import { SiteLogo } from '@/components/SiteLogo';
+import { SitePageLinks } from '@/components/site/SitePageLinks';
 import { Link } from '@/components/ui/Link';
 import { useViewer } from '@/hooks/useViewer';
 import { PUBLIC_INDEX } from '@/utils/crawling';
@@ -13,11 +14,13 @@ export const Route = createFileRoute('/_default/')({
 	head: ({ match }) => {
 		const {
 			siteOrigin,
-			siteSettings: { siteName, sharingImageVersion }
+			siteSettings: { siteName, sharingImageVersion, siteDescription, siteKeywords }
 		} = match.context;
 		const metadata = sharingMetadata({
 			siteName,
 			title: `${siteName} | A home for your files`,
+			description: siteDescription,
+			keywords: siteKeywords,
 			url: `${siteOrigin}/`,
 			image: siteSharingImage(siteOrigin, siteName, sharingImageVersion)
 		});
@@ -75,7 +78,7 @@ const features = [
 
 function Home() {
 	const viewer = useViewer();
-	const { siteName, minimalist, maxSize, guestEnabled } = Route.useRouteContext({
+	const { siteName, minimalist, maxSize, guestEnabled, publishedPages } = Route.useRouteContext({
 		select: context => context.siteSettings
 	});
 	const uploader = viewer?.permissions.canUploadFiles ? (
@@ -162,6 +165,7 @@ function Home() {
 						Crawl
 					</Link>
 				</p>
+				<SitePageLinks pages={publishedPages} />
 				<nav aria-label="Community" className="flex flex-wrap gap-x-6">
 					{communityLinks.map(({ label, href }) => (
 						<Link

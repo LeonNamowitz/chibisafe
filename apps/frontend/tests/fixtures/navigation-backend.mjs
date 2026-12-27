@@ -6,6 +6,7 @@ import { serveFolderOptions } from './folder-options.mjs';
 import { pdfFixture } from './pdf.mjs';
 import { servePublicViewer } from './public-viewer.mjs';
 import { serveShortLinks } from './short-links.mjs';
+import { patchSiteSettings, serveSiteSettings, siteSettings } from './site-settings.mjs';
 import { serveSnippets } from './snippets.mjs';
 import { emptyStatisticsFixture, statisticsFixture } from './statistics.ts';
 const user = {
@@ -164,12 +165,14 @@ http.createServer(async (req, res) => {
 	if (await serveSnippets(req, url, res)) return;
 	if (await serveShortLinks(req, url, res)) return;
 	if (await serveFolderOptions(req, url, res, entry)) return;
+	if (await serveSiteSettings(req, url, res, entry)) return;
 	if (path === '/api/v1/settings' && siteName != null) {
 		if (req.method === 'PATCH') {
 			let body = '';
 			for await (const chunk of req) body += chunk;
 			entry.body = JSON.parse(body);
 			siteName = entry.body.siteName.value;
+			patchSiteSettings(entry.body);
 			res.statusCode = 204;
 			return res.end();
 		}
@@ -182,7 +185,8 @@ http.createServer(async (req, res) => {
 				folderIdentifierLength: { type: 'number', value: 26 },
 				postProcessingConcurrency: { type: 'number', value: 2 },
 				defaultFolderSort: { type: 'string', value: 'newest' },
-				addDuplicatesToFolder: { type: 'boolean', value: true }
+				addDuplicatesToFolder: { type: 'boolean', value: true },
+				...siteSettings()
 			})
 		);
 	}

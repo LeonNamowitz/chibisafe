@@ -2,6 +2,7 @@ import { availableParallelism } from 'node:os';
 import { fileSortSchema, type FileSort } from '@/schemas/query.ts';
 import { strictObject, z } from '@/schemas/zod.ts';
 import { MIN_IDENTIFIER_LENGTH } from '@/util/generateIdentifier.ts';
+import { publishedSitePages, SITE_PAGES, type SitePage } from '@/util/sitePages.ts';
 
 const stringSettingSchema = strictObject({
 	type: z.literal('string'),
@@ -49,17 +50,56 @@ const identifierLengthSettingPatchSchema = numberSettingPatchSchema(
 const FORK_DEFAULT_SETTINGS = {
 	defaultFolderSort: { type: 'string', value: 'newest' as FileSort, public: false },
 	addDuplicatesToFolder: { type: 'boolean', value: true as boolean, public: false },
+	includeOriginalFilename: { type: 'boolean', value: false as boolean, public: false },
+	// The defaults of @fastify/rate-limit, which upstream uses.
+	rateLimitMax: { type: 'number', value: 1_000 as number, public: false },
+	rateLimitWindowSeconds: { type: 'number', value: 60 as number, public: false },
+	siteDescription: { type: 'string', value: '' as string, public: true },
+	siteKeywords: { type: 'string', value: '' as string, public: true },
+	privacyPolicyPageContent: { type: 'string', value: '' as string, public: false },
+	termsOfServicePageContent: { type: 'string', value: '' as string, public: false },
+	rulesPageContent: { type: 'string', value: '' as string, public: false },
+	faqPageContent: { type: 'string', value: '' as string, public: false },
+	// Derived from the four texts. Never stored, and not accepted by PATCH.
+	publishedPages: { type: 'array', value: [] as SitePage[], public: true },
 } as const;
+
+// Even the strictest combination leaves enough requests to open this page and undo it.
+const rateLimitMaxSchema = z.number().int().min(100).max(1_000_000);
+const rateLimitWindowSchema = z.number().int().min(1).max(600);
+const metadataTextSchema = z.string().trim().max(500);
+const pageContentSchema = z.string().max(50_000);
 
 const forkSettingsShape = {
 	defaultFolderSort: stringSettingSchema.extend({ value: fileSortSchema }),
 	addDuplicatesToFolder: booleanSettingSchema,
+	includeOriginalFilename: booleanSettingSchema,
+	rateLimitMax: numberSettingSchema.extend({ value: rateLimitMaxSchema }),
+	rateLimitWindowSeconds: numberSettingSchema.extend({ value: rateLimitWindowSchema }),
+	siteDescription: stringSettingSchema,
+	siteKeywords: stringSettingSchema,
+	privacyPolicyPageContent: stringSettingSchema,
+	termsOfServicePageContent: stringSettingSchema,
+	rulesPageContent: stringSettingSchema,
+	faqPageContent: stringSettingSchema,
+	publishedPages: arraySettingSchema.extend({ value: z.array(z.enum(SITE_PAGES)) }),
 };
 
 const forkSettingsPatchShape = {
 	defaultFolderSort: strictObject({ value: fileSortSchema }).optional(),
 	addDuplicatesToFolder: booleanSettingPatchSchema.optional(),
+	includeOriginalFilename: booleanSettingPatchSchema.optional(),
+	rateLimitMax: numberSettingPatchSchema(rateLimitMaxSchema).optional(),
+	rateLimitWindowSeconds: numberSettingPatchSchema(rateLimitWindowSchema).optional(),
+	siteDescription: strictObject({ value: metadataTextSchema }).optional(),
+	siteKeywords: strictObject({ value: metadataTextSchema }).optional(),
+	privacyPolicyPageContent: strictObject({ value: pageContentSchema }).optional(),
+	termsOfServicePageContent: strictObject({ value: pageContentSchema }).optional(),
+	rulesPageContent: strictObject({ value: pageContentSchema }).optional(),
+	faqPageContent: strictObject({ value: pageContentSchema }).optional(),
 };
+
+const forkPublicSettings = { siteDescription: true, siteKeywords: true, publishedPages: true } as const;
 // Fork settings: end
 
 const masonryColumnCountSchema = z.number().int().min(1).max(12);
@@ -159,6 +199,7 @@ export const publicSettingsSchema = allSettingsSchema
 		uploadDisallowNoFileExtension: true,
 		zippingEnabled: true,
 		publicZipDownloadsEnabled: true,
+		...forkPublicSettings,
 	})
 	.meta({
 		id: 'PublicSettings',
@@ -196,5 +237,6 @@ export const applySettingsDefaults = (
 		if (typeof mergedSettings[key].value === 'number')
 			mergedSettings[key].value = Math.max(MIN_IDENTIFIER_LENGTH, mergedSettings[key].value);
 	}
+	mergedSettings.publishedPages.value = publishedSitePages(mergedSettings);
 	return allSettingsSchema.parse(mergedSettings);
 };

@@ -23,6 +23,7 @@ import { lowercaseUrlAlphabet } from '@/util/nanoidLowercaseUrlAlphabet.ts';
 import { isS3Path, uploadS3File } from '@/util/s3Storage.ts';
 import { emitServerEvent } from '@/util/serverEvents.ts';
 import { getSetting } from '@/util/settings.ts';
+import { prefixIdentifier } from '@/util/storedName.ts';
 import { createTaskLimiter } from '@/util/taskLimiter.ts';
 import { invalidateUploadCompletionCache, logUploadCompletionCacheInvalidationError } from '@/util/uploadCache.ts';
 import { uploadReservations } from '@/util/uploadReservations.ts';
@@ -252,12 +253,15 @@ export async function finalizeUpload({
 		const identifierLength = await getSetting('fileIdentifierLength');
 
 		const uuid = ulid();
-		const identifier =
+		const randomIdentifier =
 			process.platform === 'win32'
 				? generateIdentifier({ length: identifierLength, customAlphabet: lowercaseUrlAlphabet })
 				: generateIdentifier({ length: identifierLength });
 		const fileType = await fileTypeFromFile(tempFilePath);
 		const originalExtension = extname(originalFilename);
+		const identifier = (await getSetting('includeOriginalFilename'))
+			? prefixIdentifier(randomIdentifier, originalFilename, originalExtension)
+			: randomIdentifier;
 		const fileExtension = /^\.[A-Za-z0-9]+$/.test(originalExtension)
 			? originalExtension
 			: fileType?.ext

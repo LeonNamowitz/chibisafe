@@ -1,8 +1,9 @@
 import { apiFileSortOptions } from '@/utils/folderSort';
 import type { components, paths } from '@/utils/openapiSchema';
+import type { SitePage } from '@/utils/sitePages';
 import { quotaBytes } from '@/utils/storageQuota';
 
-type SettingKey = keyof components['schemas']['Settings'];
+type SettingKey = Exclude<keyof components['schemas']['Settings'], 'publishedPages'>;
 type SettingDetails = {
 	label: string;
 	description: string;
@@ -11,7 +12,19 @@ type SettingDetails = {
 	/** Fork: choices of a text setting, and the heading above the first setting of a section. */
 	options?: readonly { id: string; label: string }[];
 	section?: string;
+	maxLength?: number;
+	/** Fork: edit a long text with a preview. */
+	markdown?: boolean;
 };
+// Fork
+function sitePageDetails(page: SitePage): Pick<SettingDetails, 'description' | 'maxLength' | 'markdown'> {
+	return {
+		description: `Public page at /${page}, written in Markdown. HTML is shown as plain text. Leave empty to turn off the page and its footer link.`,
+		maxLength: 50_000,
+		markdown: true
+	};
+}
+
 export const instanceSettingDetails: Record<SettingKey | 'storeThumbnails', SettingDetails> = {
 	siteName: {
 		label: 'Site name',
@@ -109,16 +122,68 @@ export const instanceSettingDetails: Record<SettingKey | 'storeThumbnails', Sett
 		label: 'Add duplicates to the folder',
 		description:
 			'When someone uploads a file they already have, add the existing file to the chosen folder and tag. When off, the folder stays unchanged.'
-	}
+	},
+	includeOriginalFilename: {
+		label: 'Original name in file links',
+		description:
+			'Start new file URLs with the original name, such as holiday_photo-<identifier>.png. Everyone with a link sees that name; otherwise visitors never do. Existing files keep their URLs.'
+	},
+	rateLimitMax: {
+		label: 'Rate limit: requests',
+		description:
+			'Requests each visitor may make per time window (default 1000), including images and thumbnails. Applies at once. Visitors are told apart by IP address: with a wrong FRONTEND_TRUST_PROXY_HOPS, everyone shares one limit.',
+		min: 100,
+		max: 1_000_000
+	},
+	rateLimitWindowSeconds: {
+		label: 'Rate limit: time window',
+		description:
+			'Length of the time window in seconds (default 60). Sign-in and uploads from a URL keep their own stricter limits.',
+		min: 1,
+		max: 600
+	},
+	siteDescription: {
+		label: 'Site description',
+		description:
+			'Shown in link previews and search results. Shared folders use their own description first. Leave empty for the standard text.',
+		maxLength: 500
+	},
+	siteKeywords: {
+		label: 'Site keywords',
+		description: 'Comma-separated words for search engines. Leave empty for none.',
+		maxLength: 500
+	},
+	privacyPolicyPageContent: { label: 'Privacy policy', ...sitePageDetails('privacy-policy') },
+	termsOfServicePageContent: { label: 'Terms of service', ...sitePageDetails('terms-of-service') },
+	rulesPageContent: { label: 'Rules', ...sitePageDetails('rules') },
+	faqPageContent: { label: 'FAQ', ...sitePageDetails('faq') }
 	// Fork settings: end
 };
 
 type SettingsPatch = paths['/api/v1/settings']['patch']['requestBody']['content']['application/json'];
 function forkSettingsPayload(form: FormData): SettingsPatch {
 	const sort = apiFileSortOptions.find(({ id }) => id === form.get('defaultFolderSort'));
+	const text = (name: string) =>
+		form.has(name) ? { value: String(form.get(name)).replaceAll('\r\n', '\n') } : undefined;
+	const number = (name: string) => {
+		const field = text(name);
+		if (!field) return undefined;
+		const value = Number(field.value);
+		if (!field.value.trim() || !Number.isSafeInteger(value)) throw new Error(`${name} must be a whole number.`);
+		return { value };
+	};
 	return {
 		...(sort ? { defaultFolderSort: { value: sort.id } } : {}),
-		addDuplicatesToFolder: { value: form.has('addDuplicatesToFolder') }
+		addDuplicatesToFolder: { value: form.has('addDuplicatesToFolder') },
+		includeOriginalFilename: { value: form.has('includeOriginalFilename') },
+		rateLimitMax: number('rateLimitMax'),
+		rateLimitWindowSeconds: number('rateLimitWindowSeconds'),
+		siteDescription: text('siteDescription'),
+		siteKeywords: text('siteKeywords'),
+		privacyPolicyPageContent: text('privacyPolicyPageContent'),
+		termsOfServicePageContent: text('termsOfServicePageContent'),
+		rulesPageContent: text('rulesPageContent'),
+		faqPageContent: text('faqPageContent')
 	};
 }
 

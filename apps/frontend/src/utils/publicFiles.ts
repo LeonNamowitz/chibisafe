@@ -53,7 +53,7 @@ export async function locatePublicFile(
 /** The router parses numeric identifiers in handwritten links as numbers. */
 export function parsePublicFileSearch(value: unknown): string | undefined {
 	const identifier = typeof value === 'number' ? String(value) : value;
-	return typeof identifier === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(identifier) ? identifier : undefined;
+	return typeof identifier === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(identifier) ? identifier : undefined;
 }
 
 export function publicFileURL(file: { filename: string }): string {

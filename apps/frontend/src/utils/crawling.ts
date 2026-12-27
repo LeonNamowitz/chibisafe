@@ -1,6 +1,7 @@
 // Vite imports this module before its source alias is configured.
 import { PREVIEW_VIDEO_EXTENSIONS } from './publicMedia';
 import { legacyShareTarget } from './publicSharePath';
+import { SITE_PAGE_PATHS } from './sitePages';
 
 // Google/Apple Extended are robots-only controls, not separate HTTP identities.
 export const AI_CRAWLERS = [
@@ -63,7 +64,7 @@ export const NO_INDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
 // Bing's noarchive opt-out also excludes content from its generative AI use.
 export const PUBLIC_INDEX = 'index, follow, noarchive';
 export const AI_CONTENT_SIGNAL = 'ai-train=no, ai-input=no';
-export const PUBLIC_PAGE_PATTERN = '^/(?:$|share/[A-Za-z0-9_-]+/?$)';
+export const PUBLIC_PAGE_PATTERN = `^/(?:$|share/[A-Za-z0-9_-]+/?$|(?:${SITE_PAGE_PATHS.join('|')})/?$)`;
 // Preview fetchers may describe these pages in a chat. They are never indexable.
 export const PREVIEW_PAGE_PATTERN = '^/[sl]/[A-Za-z0-9_-]{1,128}/?$';
 export const RENDER_ASSET_PATTERN =
@@ -109,6 +110,7 @@ const publicRules = [
 	'Allow: /?*',
 	'Allow: /share/',
 	'Allow: /a/',
+	...SITE_PAGE_PATHS.map(page => `Allow: /${page}`),
 	'Allow: /assets/',
 	'Allow: /branding/background',
 	'Allow: /branding/logo',
@@ -120,7 +122,7 @@ const publicRules = [
 ];
 
 export const ROBOTS_TXT = [
-	'# Only the homepage and public shares are crawlable pages. Assets below support rendering and cards.',
+	'# Only the homepage, its text pages and public shares are crawlable pages. Assets below support rendering and cards.',
 	'User-agent: *',
 	`Content-Signal: search=yes, ${AI_CONTENT_SIGNAL}`,
 	...publicRules,

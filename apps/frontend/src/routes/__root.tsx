@@ -26,11 +26,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	head: ({ match }) => {
 		const {
 			siteOrigin,
-			siteSettings: { siteName, sharingImageVersion }
+			siteSettings: { siteName, sharingImageVersion, siteDescription, siteKeywords }
 		} = match.context;
 		const metadata = sharingMetadata({
 			siteName,
 			title: siteName,
+			description: siteDescription,
+			keywords: siteKeywords,
 			url: `${siteOrigin}/`,
 			image: siteSharingImage(siteOrigin, siteName, sharingImageVersion)
 		});

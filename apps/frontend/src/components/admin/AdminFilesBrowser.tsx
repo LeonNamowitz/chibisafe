@@ -3,6 +3,7 @@ import { FilesMasonryModal } from '@/components/Masonries/files/FilesMasonryModa
 import { UploadsToolbar } from '@/components/Masonries/files/UploadsToolbar';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
+import { PurgeAnonymousFiles } from '@/components/admin/PurgeAnonymousFiles';
 import { FileActions } from '@/components/library/FileActions';
 import { FileFilters, type FileFiltersValue, hasFileFilters } from '@/components/library/FileFilters';
 import { LIBRARY_PAGE_SIZE, Pagination, PaginationSummary } from '@/components/library/Pagination';
@@ -82,6 +83,7 @@ export function AdminFilesBrowser({
 			<PageHeader
 				label={quarantine ? 'Quarantine' : 'Files'}
 				title={quarantine ? 'Files under review' : 'Across your instance'}
+				actions={!quarantine && !userUuid && !ip && canManageFiles && <PurgeAnonymousFiles />}
 				summary={
 					pending ? (
 						'Loading files…'

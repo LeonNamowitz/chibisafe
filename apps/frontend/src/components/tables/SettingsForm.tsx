@@ -1,6 +1,7 @@
 'use client';
 
 import { editSettings } from '@/actions/editSettings';
+import { MarkdownField } from '@/components/admin/MarkdownField';
 import { Button } from '@/components/ui/Button';
 import { Form } from '@/components/ui/Form';
 import { NumberField } from '@/components/ui/NumberField';
@@ -78,7 +79,8 @@ export const SettingsForm = ({ data }: { readonly data: Partial<components['sche
 					? { type: 'boolean' as const, value: storeThumbnails ?? false }
 					: data?.[key];
 				if (!value) return null;
-				const { label, description, min, max, options, section } = instanceSettingDetails[key];
+				const { label, description, min, max, options, section, maxLength, markdown } =
+					instanceSettingDetails[key];
 				const unavailable = isThumbnailStorage && storeThumbnails === undefined;
 				const labelId = `${id}-${key}-label`;
 				const descriptionId = `${id}-${key}-description`;
@@ -148,8 +150,19 @@ export const SettingsForm = ({ data }: { readonly data: Partial<components['sche
 									))}
 								</SelectList>
 							</Select>
+						) : markdown ? (
+							<MarkdownField
+								name={key}
+								label={label}
+								labelId={labelId}
+								descriptionId={descriptionId}
+								defaultValue={String(value.value)}
+								maxLength={maxLength}
+								isDisabled={isPending}
+							/>
 						) : (
 							<TextField
+								maxLength={maxLength}
 								aria-labelledby={labelId}
 								aria-describedby={descriptionId}
 								autoComplete="off"

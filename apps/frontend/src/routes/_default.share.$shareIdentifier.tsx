@@ -39,12 +39,13 @@ export const Route = createFileRoute('/_default/share/$shareIdentifier')({
 		if (!folder) return { meta: [{ name: 'robots', content: 'noindex, nofollow' }] };
 		const {
 			siteOrigin,
-			siteSettings: { siteName, sharingImageVersion }
+			siteSettings: { siteName, sharingImageVersion, siteDescription }
 		} = match.context;
 		const metadata = sharingMetadata({
 			siteName,
 			title: `${folder.isNSFW ? '[nsfw] ' : ''}${folder.name} | ${siteName}`,
-			description: folder.description?.trim() || `Browse files in this shared ${siteName} folder.`,
+			description:
+				folder.description?.trim() || siteDescription || `Browse files in this shared ${siteName} folder.`,
 			url: new URL(`/share/${encodeURIComponent(params.shareIdentifier)}`, siteOrigin).href,
 			image: folderSharingImage(folder, params.shareIdentifier, siteOrigin, sharingImageVersion)
 		});

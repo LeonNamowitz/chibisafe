@@ -11,7 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as DefaultRouteImport } from './routes/_default'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SiteDotwebmanifestRouteImport } from './routes/site[.]webmanifest'
+import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as DefaultIndexRouteImport } from './routes/_default.index'
 import { Route as DefaultDashboardRouteImport } from './routes/_default._dashboard'
 import { Route as DefaultStyleRouteImport } from './routes/_default.style'
@@ -60,9 +64,29 @@ const DefaultRoute = DefaultRouteImport.update({
   id: '/_default',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteDotwebmanifestRoute = SiteDotwebmanifestRouteImport.update({
   id: '/site.webmanifest',
   path: '/site.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
+  id: '/terms-of-service',
+  path: '/terms-of-service',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DefaultIndexRoute = DefaultIndexRouteImport.update({
@@ -278,7 +302,11 @@ const DefaultDashboardAdminUsersUuidRoute =
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof DefaultIndexRoute
+  '/faq': typeof FaqRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/rules': typeof RulesRoute
   '/site.webmanifest': typeof SiteDotwebmanifestRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/style': typeof DefaultStyleRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/login': typeof AuthLoginRoute
@@ -318,7 +346,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
+  '/faq': typeof FaqRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/rules': typeof RulesRoute
   '/site.webmanifest': typeof SiteDotwebmanifestRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/': typeof DefaultIndexRoute
   '/style': typeof DefaultStyleRoute
   '/api/$': typeof ApiSplatRoute
@@ -358,7 +390,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/$': typeof SplatRoute
   '/_default': typeof DefaultRouteWithChildren
+  '/faq': typeof FaqRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/rules': typeof RulesRoute
   '/site.webmanifest': typeof SiteDotwebmanifestRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/_default/_dashboard': typeof DefaultDashboardRouteWithChildren
   '/_default/style': typeof DefaultStyleRoute
   '/api/$': typeof ApiSplatRoute
@@ -403,7 +439,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/$'
     | '/'
+    | '/faq'
+    | '/privacy-policy'
+    | '/rules'
     | '/site.webmanifest'
+    | '/terms-of-service'
     | '/style'
     | '/api/$'
     | '/auth/login'
@@ -443,7 +483,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
+    | '/faq'
+    | '/privacy-policy'
+    | '/rules'
     | '/site.webmanifest'
+    | '/terms-of-service'
     | '/'
     | '/style'
     | '/api/$'
@@ -482,7 +526,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/$'
     | '/_default'
+    | '/faq'
+    | '/privacy-policy'
+    | '/rules'
     | '/site.webmanifest'
+    | '/terms-of-service'
     | '/_default/_dashboard'
     | '/_default/style'
     | '/api/$'
@@ -526,7 +574,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   DefaultRoute: typeof DefaultRouteWithChildren
+  FaqRoute: typeof FaqRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  RulesRoute: typeof RulesRoute
   SiteDotwebmanifestRoute: typeof SiteDotwebmanifestRoute
+  TermsOfServiceRoute: typeof TermsOfServiceRoute
   ApiSplatRoute: typeof ApiSplatRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
@@ -555,11 +607,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DefaultRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/site.webmanifest': {
       id: '/site.webmanifest'
       path: '/site.webmanifest'
       fullPath: '/site.webmanifest'
       preLoaderRoute: typeof SiteDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms-of-service': {
+      id: '/terms-of-service'
+      path: '/terms-of-service'
+      fullPath: '/terms-of-service'
+      preLoaderRoute: typeof TermsOfServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_default/': {
@@ -953,7 +1033,11 @@ const DefaultRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   DefaultRoute: DefaultRouteWithChildren,
+  FaqRoute: FaqRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
+  RulesRoute: RulesRoute,
   SiteDotwebmanifestRoute: SiteDotwebmanifestRoute,
+  TermsOfServiceRoute: TermsOfServiceRoute,
   ApiSplatRoute: ApiSplatRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,

@@ -13,7 +13,7 @@ test('viewer links accept only stored identifiers', () => {
 		'../secret',
 		'a/b',
 		'https://example.com',
-		'a'.repeat(129),
+		'a'.repeat(257),
 		{},
 		1.5
 	])

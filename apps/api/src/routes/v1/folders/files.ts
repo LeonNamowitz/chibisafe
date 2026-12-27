@@ -94,7 +94,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 							uuid: files.uuid,
 							identifier: files.identifier,
 							filename: files.filename,
-							isOwner: sql<boolean>`(${files.user_id} = ${userId})`.mapWith(Boolean),
+							isOwner: sql<boolean>`(${files.user_id} is ${userId})`.mapWith(Boolean),
 							createdAt: files.created_at,
 							fileMetadata: {
 								uuid: sql<string>`${fileMetadata.uuid}`.as('file_metadata_uuid'),

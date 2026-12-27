@@ -21,6 +21,7 @@ import {
 	getViewerScope,
 	sendCachedJsonResponse,
 } from '@/util/cache.ts';
+import { summarizeSitePages } from '@/util/sitePages.ts';
 
 const globalSettingsRevisionKey = 'settings:global';
 const allSettingKeys = Object.keys(DEFAULT_SETTINGS);
@@ -62,7 +63,8 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 					const dbSettings = db
 						.select({ key: settings.key, value: settings.value })
 						.from(settings)
-						.where(inArray(settings.key, permissions?.canManageSettings ? allSettingKeys : publicSettingKeys))
+						// Everyone needs all keys: publishedPages is derived from settings that are not public.
+						.where(inArray(settings.key, allSettingKeys))
 						.all();
 
 					const formattedSettings = dbSettings.reduce<Record<string, unknown>>((acc, { key, value }) => {
@@ -132,7 +134,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 
 			recordAuditLogFromRequest(request, {
 				action: AUDIT_ACTIONS.SETTINGS_UPDATED,
-				metadata: request.body,
+				metadata: summarizeSitePages(request.body),
 				targetType: 'setting',
 			});
 			await bumpRevision(globalSettingsRevisionKey, getSettingsRevisionKey(request.userId));

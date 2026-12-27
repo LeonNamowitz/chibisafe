@@ -33,13 +33,22 @@ export function sharingMetadata({
 	siteName,
 	title,
 	description = `Your files, in a place of your own. Upload, organize, and share with ${siteName}, an open-source, self-hosted file vault.`,
+	keywords,
 	url,
 	image
-}: { siteName: string; title: string; description?: string; url: string; image: SharingImage }) {
+}: {
+	siteName: string;
+	title: string;
+	description?: string;
+	keywords?: string;
+	url: string;
+	image: SharingImage;
+}) {
 	return {
 		meta: [
 			{ title },
 			{ name: 'description', content: description },
+			...(keywords ? [{ name: 'keywords', content: keywords }] : []),
 			{ property: 'og:type', content: 'website' },
 			{ property: 'og:locale', content: 'en_US' },
 			{ property: 'og:site_name', content: siteName },

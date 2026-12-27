@@ -15,6 +15,9 @@ export async function loadPublicSiteSettings(signal?: AbortSignal) {
 		minimalist: settings?.useMinimalHomepage?.value === true,
 		maxSize: settings?.uploadMaxSize?.value,
 		guestEnabled: settings?.anonymousUploadsEnabled?.value,
-		registrationEnabled: settings?.registrationEnabled?.value ?? null
+		registrationEnabled: settings?.registrationEnabled?.value ?? null,
+		siteDescription: settings?.siteDescription?.value.trim() || undefined,
+		siteKeywords: settings?.siteKeywords?.value.trim() || undefined,
+		publishedPages: settings?.publishedPages?.value ?? []
 	};
 }

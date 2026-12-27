@@ -51,6 +51,15 @@ test('settings submit booleans, numeric values and extension arrays using the AP
 	form.set('addDuplicatesToFolder', 'on');
 	assert.deepEqual(settingsPayload(form).defaultFolderSort, { value: 'name-asc' });
 	assert.deepEqual(settingsPayload(form).addDuplicatesToFolder, { value: true });
+	assert.equal(result.rateLimitMax, undefined);
+	assert.equal(result.rulesPageContent, undefined);
+	form.set('rateLimitMax', '500');
+	form.set('rulesPageContent', '# Rules\r\ntext');
+	assert.deepEqual(settingsPayload(form).rateLimitMax, { value: 500 });
+	assert.deepEqual(settingsPayload(form).rulesPageContent, { value: '# Rules\ntext' });
+	form.set('rateLimitMax', '');
+	assert.throws(() => settingsPayload(form));
+	form.delete('rateLimitMax');
 	form.delete('useMinimalHomepage');
 	assert.deepEqual(settingsPayload(form).useMinimalHomepage, { value: false });
 	form.delete('masonryColumnCount');
