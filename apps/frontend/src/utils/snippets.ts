@@ -2,6 +2,7 @@ import { getLibraryClient } from '@/lib/libraryClient';
 import { LIBRARY_PAGE_SIZE } from '@/utils/libraryPagination';
 import type { paths } from '@/utils/openapiSchema';
 import { retryApiQuery } from '@/utils/sessionQueries';
+import type { PreviewTokens } from '@/utils/textPreview/highlight';
 import { queryOptions } from '@tanstack/react-query';
 
 export type PublicSnippet =
@@ -135,5 +136,21 @@ export function snippetQueryOptions(owner: string, uuid: string) {
 		// The editor must always start from the stored text.
 		gcTime: 0,
 		retry: (count, error) => retryApiQuery(count, error, 1)
+	});
+}
+
+/**
+ * Highlighting runs behind the typing. Until it catches up, lines that did not change keep their colours, also when
+ * lines were added or removed above them.
+ */
+export function reuseTokens(text: string, tokens: PreviewTokens): (string | PreviewTokens[number])[] {
+	const lines = snippetLines(text);
+	const previous = tokens.map(line => line.map(token => token.content).join(''));
+	const shift = previous.length - lines.length;
+	let top = 0;
+	while (top < lines.length && lines[top] === previous[top]) top++;
+	return lines.map((line, index) => {
+		if (index < top || previous[index] === line) return tokens[index];
+		return previous[index + shift] === line ? tokens[index + shift] : line;
 	});
 }

@@ -64,31 +64,18 @@ function Page() {
 	const raw = snippetRawPath(snippet.identifier);
 	const lines = snippetLines(snippet.content).length;
 	return (
-		<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 p-3 sm:p-6">
-			<header className="flex flex-wrap items-end justify-between gap-4">
-				<div className="min-w-0 flex-1 basis-64">
-					<h1 className="text-xl font-semibold text-highlight [overflow-wrap:anywhere]">{snippet.name}</h1>
-					{snippet.description && (
-						<p className="mt-1 whitespace-pre-line text-sm text-default [overflow-wrap:anywhere]">
-							{snippet.description}
-						</p>
-					)}
-					<p className="mt-2 text-xs text-default tabular-nums">
-						{snippetLanguageLabel(snippet.language)} · {lines} {lines === 1 ? 'line' : 'lines'} ·{' '}
-						{formatBytes(new TextEncoder().encode(snippet.content).length)} ·{' '}
-						<time dateTime={snippet.createdAt}>{date.format(new Date(snippet.createdAt))}</time>
-					</p>
-				</div>
+		<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 px-3 pb-3 sm:px-6 sm:pb-6">
+			{/* Only the name and the buttons stay in view, however long the description is. */}
+			<header className="sticky top-0 z-10 -mx-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-3 py-3 sm:-mx-6 sm:px-6">
+				<h1
+					title={snippet.name}
+					className="min-w-0 flex-1 basis-48 truncate text-xl font-semibold text-highlight"
+				>
+					{snippet.name}
+				</h1>
 				<div className="flex flex-wrap gap-2">
 					<Button
-						aria-pressed={wrap}
-						variant={wrap ? 'filled' : 'outline'}
-						onPress={() => setWrap(value => !value)}
-					>
-						<WrapText aria-hidden data-slot="icon" />
-						Wrap
-					</Button>
-					<Button
+						variant="filled"
 						onPress={() =>
 							void copyText(snippet.content).then(
 								() => toast.success('Snippet copied.'),
@@ -99,10 +86,15 @@ function Page() {
 						<Copy aria-hidden data-slot="icon" />
 						Copy
 					</Button>
-					<Link href={raw} data-variant="outline" className={buttonStyles({ variant: 'outline' })}>
+					<Button aria-pressed={wrap} onPress={() => setWrap(value => !value)}>
+						<WrapText aria-hidden data-slot="icon" className={wrap ? 'text-accent' : ''} />
+						Wrap
+					</Button>
+					{/* The API answers this address, not the client router. */}
+					<a href={raw} data-variant="outline" className={buttonStyles({ variant: 'outline' })}>
 						<FileText aria-hidden data-slot="icon" />
 						Raw
-					</Link>
+					</a>
 					<Link
 						href={raw}
 						download={snippetFilename(snippet)}
@@ -114,6 +106,18 @@ function Page() {
 					</Link>
 				</div>
 			</header>
+			<div>
+				{snippet.description && (
+					<p className="mb-2 whitespace-pre-line text-sm text-default [overflow-wrap:anywhere]">
+						{snippet.description}
+					</p>
+				)}
+				<p className="text-xs text-default tabular-nums">
+					{snippetLanguageLabel(snippet.language)} · {lines} {lines === 1 ? 'line' : 'lines'} ·{' '}
+					{formatBytes(new TextEncoder().encode(snippet.content).length)} ·{' '}
+					<time dateTime={snippet.createdAt}>{date.format(new Date(snippet.createdAt))}</time>
+				</p>
+			</div>
 			<section
 				aria-label="Snippet contents"
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to focus and scroll long lines.

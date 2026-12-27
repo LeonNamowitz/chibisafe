@@ -4,6 +4,7 @@ import {
 	SNIPPET_LANGUAGES,
 	lineRangeHash,
 	parseLineRange,
+	reuseTokens,
 	snippetExcerpt,
 	snippetFilename,
 	snippetGrammar,
@@ -44,4 +45,13 @@ test('previews prefer the description and stay short', () => {
 	assert.equal(snippetExcerpt({ description: 'About', content: 'text' }), 'About');
 	assert.equal(snippetExcerpt({ description: null, content: 'a\n\tb' }), 'a b');
 	assert.equal(Array.from(snippetExcerpt({ description: null, content: 'x'.repeat(5000) })).length, 200);
+});
+
+test('unchanged lines keep their colours while the highlighter catches up', () => {
+	const line = (content: string) => [{ content, offset: 0, color: '#fff' }];
+	const tokens = ['a', 'b', 'c'].map(line);
+	assert.deepEqual(reuseTokens('a\nbx\nc', tokens), [tokens[0], 'bx', tokens[2]]);
+	assert.deepEqual(reuseTokens('a\nnew\nb\nc', tokens), [tokens[0], 'new', tokens[1], tokens[2]]);
+	assert.deepEqual(reuseTokens('b\nc', tokens), [tokens[1], tokens[2]]);
+	assert.deepEqual(reuseTokens('', tokens), ['']);
 });

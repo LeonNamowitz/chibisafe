@@ -1,8 +1,8 @@
 import { LibraryError } from '@/components/library/LibraryError';
+import { CodeField } from '@/components/snippets/CodeField';
 import { Button } from '@/components/ui/Button';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader, ModalTitle } from '@/components/ui/Modal';
 import { Select, SelectList, SelectOption, SelectTrigger } from '@/components/ui/Select';
-import { TextArea } from '@/components/ui/TextArea';
 import { TextField } from '@/components/ui/TextField';
 import { useViewer } from '@/hooks/useViewer';
 import { openAPIClient } from '@/lib/openAPIClient';
@@ -163,13 +163,12 @@ function SnippetForm({
 					onChange={description => set({ description })}
 					inputProps={{ autoComplete: 'off' }}
 				/>
-				<TextArea
+				<CodeField
 					label="Content"
-					spellCheck="false"
+					language={values.language}
 					value={values.content}
 					onChange={content => set({ content })}
 					errorMessage={tooLarge ? 'Snippets are limited to 512 KiB. Upload a file instead.' : undefined}
-					className="[&_textarea]:min-h-[min(24rem,40dvh)] [&_textarea]:font-mono"
 				/>
 			</ModalBody>
 			<ModalFooter>

@@ -46,7 +46,11 @@ export function Providers({ children }: PropsWithChildren) {
 			<JotaiProvider>
 				<RouterProvider
 					navigate={href => {
-						void router.navigate({ href });
+						// Files and API addresses have no page here. The router would show "Not Found" for them.
+						const { pathname } = new URL(href, window.location.href);
+						const [, , foundRoute] = router.getMatchedRoutes(pathname);
+						if (foundRoute && !foundRoute.options.component) window.location.assign(href);
+						else void router.navigate({ href });
 					}}
 				>
 					<Container>{children}</Container>

@@ -71,8 +71,16 @@ test('anyone can read, copy, open raw and download a snippet', options, () =>
 		});
 		assert.equal(selected, 'const value2 = 2;');
 
+		await page.mouse.wheel(0, 700);
+		await page.waitForFunction(() => window.scrollY > 300);
+		assert.ok(
+			(await page.getByRole('button', { name: 'Copy', exact: true }).boundingBox()).y < 60,
+			'stays in view'
+		);
+
 		await page.getByRole('link', { name: 'Raw' }).click();
 		await page.waitForURL('**/api/snippet/LongOne/raw');
+		await page.getByText('const value60 = 60;').waitFor();
 		const raw = await context.request.get(`${baseURL}/api/snippet/LongOne/raw`);
 		assert.equal(raw.headers()['content-type'], 'text/plain; charset=utf-8');
 		assert.equal(raw.headers()['content-security-policy'], 'sandbox');
