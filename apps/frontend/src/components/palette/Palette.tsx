@@ -30,6 +30,7 @@ import {
 	Folder,
 	FolderPlus,
 	LayoutDashboard,
+	LinkIcon,
 	Loader2,
 	type LucideIcon,
 	Search,
@@ -103,7 +104,8 @@ function PaletteDialog({
 		{ id: 'files', label: 'Files', icon: Files, run: go('/uploads') },
 		{ id: 'folders', label: 'Folders', icon: Folder, run: go('/folders') },
 		{ id: 'tags', label: 'Tags', icon: Tags, run: go('/tags') },
-		{ id: 'snippets', label: 'Snippets', icon: CodeXml, run: go('/snippets') }
+		{ id: 'snippets', label: 'Snippets', icon: CodeXml, run: go('/snippets') },
+		{ id: 'links', label: 'Links', icon: LinkIcon, run: go('/links') }
 	];
 	const needle = term.toLowerCase();
 	const matches = (item: Result) => item.label.toLowerCase().includes(needle) || item.id.includes(needle);

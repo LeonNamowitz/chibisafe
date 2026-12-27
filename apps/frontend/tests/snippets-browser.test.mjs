@@ -184,6 +184,7 @@ test('the dashboard creates, finds, edits and deletes snippets', options, () =>
 			const search = page.getByRole('searchbox', { name: 'Search snippets' });
 			await search.fill('REPORT');
 			await row('Deploy script').waitFor({ state: 'hidden' });
+			await row('Old report').waitFor();
 			assert.equal(await list.getByRole('listitem').count(), 1);
 			assert.equal(new URL(page.url()).searchParams.get('search'), 'REPORT');
 

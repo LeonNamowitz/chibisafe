@@ -16,6 +16,7 @@ import {
 	FilesIcon,
 	FolderIcon,
 	LayoutDashboardIcon,
+	LinkIcon,
 	PaintbrushIcon,
 	SlidersHorizontalIcon,
 	TagsIcon,
@@ -28,7 +29,8 @@ const mainLinks = [
 	{ label: 'Files', href: '/uploads', icon: FilesIcon },
 	{ label: 'Folders', href: '/folders', icon: FolderIcon },
 	{ label: 'Tags', href: '/tags', icon: TagsIcon },
-	{ label: 'Snippets', href: '/snippets', icon: CodeXmlIcon }
+	{ label: 'Snippets', href: '/snippets', icon: CodeXmlIcon },
+	{ label: 'Links', href: '/links', icon: LinkIcon }
 ];
 
 const adminLinks = [
