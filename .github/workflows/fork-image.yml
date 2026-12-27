@@ -88,7 +88,8 @@ jobs:
         if: steps.version.outputs.publish
         run: |
           docker run --detach --name smoke --env PUBLIC_ORIGIN=https://vault.example.com \
-            --env JWT_SECRET="$(openssl rand -hex 32)" "$IMAGE"
+            --env JWT_SECRET="$(openssl rand -hex 32)" --env INSTANCE_ADMIN_USERNAME=admin \
+            --env INSTANCE_ADMIN_PASSWORD="$(openssl rand -hex 16)" "$IMAGE"
           for _ in $(seq 60); do
             status=$(docker inspect --format '{{.State.Health.Status}}' smoke)
             [[ "$status" == healthy ]] && exit 0
