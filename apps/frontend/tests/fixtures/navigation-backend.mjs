@@ -4,6 +4,7 @@ import http from 'node:http';
 import { serveCompareImages } from './compare.mjs';
 import { pdfFixture } from './pdf.mjs';
 import { servePublicViewer } from './public-viewer.mjs';
+import { serveSnippets } from './snippets.mjs';
 import { emptyStatisticsFixture, statisticsFixture } from './statistics.ts';
 const user = {
 	uuid: 'navigation-fixture',
@@ -156,6 +157,7 @@ http.createServer(async (req, res) => {
 	requests.push(entry);
 	if (servePublicViewer(url, res)) return;
 	if (serveCompareImages(url, res)) return;
+	if (await serveSnippets(req, url, res)) return;
 	if (path === '/api/v1/settings' && siteName != null) {
 		if (req.method === 'PATCH') {
 			let body = '';

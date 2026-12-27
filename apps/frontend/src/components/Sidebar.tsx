@@ -11,6 +11,7 @@ import { useSetAtom } from 'jotai';
 import {
 	ArchiveIcon,
 	BanIcon,
+	CodeXmlIcon,
 	FileStackIcon,
 	FilesIcon,
 	FolderIcon,
@@ -26,7 +27,8 @@ const mainLinks = [
 	{ label: 'Overview', href: '/dashboard', icon: LayoutDashboardIcon },
 	{ label: 'Files', href: '/uploads', icon: FilesIcon },
 	{ label: 'Folders', href: '/folders', icon: FolderIcon },
-	{ label: 'Tags', href: '/tags', icon: TagsIcon }
+	{ label: 'Tags', href: '/tags', icon: TagsIcon },
+	{ label: 'Snippets', href: '/snippets', icon: CodeXmlIcon }
 ];
 
 const adminLinks = [

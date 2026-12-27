@@ -20,9 +20,11 @@ import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthRegisterRouteImport } from './routes/auth.register'
 import { Route as BrandingImageRouteImport } from './routes/branding.$image'
 import { Route as OgSiteDotpngRouteImport } from './routes/og.site[.]png'
+import { Route as SIdentifierRouteImport } from './routes/s.$identifier'
 import { Route as DefaultDashboardAccountRouteImport } from './routes/_default._dashboard.account'
 import { Route as DefaultDashboardDashboardRouteImport } from './routes/_default._dashboard.dashboard'
 import { Route as DefaultDashboardFoldersRouteImport } from './routes/_default._dashboard.folders'
+import { Route as DefaultDashboardSnippetsRouteImport } from './routes/_default._dashboard.snippets'
 import { Route as DefaultDashboardTagsRouteImport } from './routes/_default._dashboard.tags'
 import { Route as DefaultDashboardUploadsRouteImport } from './routes/_default._dashboard.uploads'
 import { Route as DefaultShareShareIdentifierRouteImport } from './routes/_default.share.$shareIdentifier'
@@ -100,6 +102,11 @@ const OgSiteDotpngRoute = OgSiteDotpngRouteImport.update({
   path: '/og/site.png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SIdentifierRoute = SIdentifierRouteImport.update({
+  id: '/s/$identifier',
+  path: '/s/$identifier',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DefaultDashboardAccountRoute = DefaultDashboardAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -116,6 +123,12 @@ const DefaultDashboardFoldersRoute = DefaultDashboardFoldersRouteImport.update({
   path: '/folders',
   getParentRoute: () => DefaultDashboardRoute,
 } as any)
+const DefaultDashboardSnippetsRoute =
+  DefaultDashboardSnippetsRouteImport.update({
+    id: '/snippets',
+    path: '/snippets',
+    getParentRoute: () => DefaultDashboardRoute,
+  } as any)
 const DefaultDashboardTagsRoute = DefaultDashboardTagsRouteImport.update({
   id: '/tags',
   path: '/tags',
@@ -260,9 +273,11 @@ export interface FileRoutesByFullPath {
   '/auth/register': typeof AuthRegisterRoute
   '/branding/$image': typeof BrandingImageRoute
   '/og/site.png': typeof OgSiteDotpngRoute
+  '/s/$identifier': typeof SIdentifierRoute
   '/account': typeof DefaultDashboardAccountRouteWithChildren
   '/dashboard': typeof DefaultDashboardDashboardRoute
   '/folders': typeof DefaultDashboardFoldersRouteWithChildren
+  '/snippets': typeof DefaultDashboardSnippetsRoute
   '/tags': typeof DefaultDashboardTagsRouteWithChildren
   '/uploads': typeof DefaultDashboardUploadsRoute
   '/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
@@ -297,8 +312,10 @@ export interface FileRoutesByTo {
   '/auth/register': typeof AuthRegisterRoute
   '/branding/$image': typeof BrandingImageRoute
   '/og/site.png': typeof OgSiteDotpngRoute
+  '/s/$identifier': typeof SIdentifierRoute
   '/account': typeof DefaultDashboardAccountRouteWithChildren
   '/dashboard': typeof DefaultDashboardDashboardRoute
+  '/snippets': typeof DefaultDashboardSnippetsRoute
   '/uploads': typeof DefaultDashboardUploadsRoute
   '/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
   '/compare/$a/$b': typeof CompareABRoute
@@ -333,10 +350,12 @@ export interface FileRoutesById {
   '/auth/register': typeof AuthRegisterRoute
   '/branding/$image': typeof BrandingImageRoute
   '/og/site.png': typeof OgSiteDotpngRoute
+  '/s/$identifier': typeof SIdentifierRoute
   '/_default/': typeof DefaultIndexRoute
   '/_default/_dashboard/account': typeof DefaultDashboardAccountRouteWithChildren
   '/_default/_dashboard/dashboard': typeof DefaultDashboardDashboardRoute
   '/_default/_dashboard/folders': typeof DefaultDashboardFoldersRouteWithChildren
+  '/_default/_dashboard/snippets': typeof DefaultDashboardSnippetsRoute
   '/_default/_dashboard/tags': typeof DefaultDashboardTagsRouteWithChildren
   '/_default/_dashboard/uploads': typeof DefaultDashboardUploadsRoute
   '/_default/share/$shareIdentifier': typeof DefaultShareShareIdentifierRoute
@@ -373,9 +392,11 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/branding/$image'
     | '/og/site.png'
+    | '/s/$identifier'
     | '/account'
     | '/dashboard'
     | '/folders'
+    | '/snippets'
     | '/tags'
     | '/uploads'
     | '/share/$shareIdentifier'
@@ -410,8 +431,10 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/branding/$image'
     | '/og/site.png'
+    | '/s/$identifier'
     | '/account'
     | '/dashboard'
+    | '/snippets'
     | '/uploads'
     | '/share/$shareIdentifier'
     | '/compare/$a/$b'
@@ -445,10 +468,12 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/branding/$image'
     | '/og/site.png'
+    | '/s/$identifier'
     | '/_default/'
     | '/_default/_dashboard/account'
     | '/_default/_dashboard/dashboard'
     | '/_default/_dashboard/folders'
+    | '/_default/_dashboard/snippets'
     | '/_default/_dashboard/tags'
     | '/_default/_dashboard/uploads'
     | '/_default/share/$shareIdentifier'
@@ -483,6 +508,7 @@ export interface RootRouteChildren {
   AuthRegisterRoute: typeof AuthRegisterRoute
   BrandingImageRoute: typeof BrandingImageRoute
   OgSiteDotpngRoute: typeof OgSiteDotpngRoute
+  SIdentifierRoute: typeof SIdentifierRoute
   CompareABRoute: typeof CompareABRoute
   OgShareSplatRoute: typeof OgShareSplatRoute
   OgVideoSplatRoute: typeof OgVideoSplatRoute
@@ -567,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OgSiteDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$identifier': {
+      id: '/s/$identifier'
+      path: '/s/$identifier'
+      fullPath: '/s/$identifier'
+      preLoaderRoute: typeof SIdentifierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_default/_dashboard/account': {
       id: '/_default/_dashboard/account'
       path: '/account'
@@ -586,6 +619,13 @@ declare module '@tanstack/react-router' {
       path: '/folders'
       fullPath: '/folders'
       preLoaderRoute: typeof DefaultDashboardFoldersRouteImport
+      parentRoute: typeof DefaultDashboardRoute
+    }
+    '/_default/_dashboard/snippets': {
+      id: '/_default/_dashboard/snippets'
+      path: '/snippets'
+      fullPath: '/snippets'
+      preLoaderRoute: typeof DefaultDashboardSnippetsRouteImport
       parentRoute: typeof DefaultDashboardRoute
     }
     '/_default/_dashboard/tags': {
@@ -815,6 +855,7 @@ interface DefaultDashboardRouteChildren {
   DefaultDashboardAccountRoute: typeof DefaultDashboardAccountRouteWithChildren
   DefaultDashboardDashboardRoute: typeof DefaultDashboardDashboardRoute
   DefaultDashboardFoldersRoute: typeof DefaultDashboardFoldersRouteWithChildren
+  DefaultDashboardSnippetsRoute: typeof DefaultDashboardSnippetsRoute
   DefaultDashboardTagsRoute: typeof DefaultDashboardTagsRouteWithChildren
   DefaultDashboardUploadsRoute: typeof DefaultDashboardUploadsRoute
   DefaultDashboardAdminAuditsRoute: typeof DefaultDashboardAdminAuditsRoute
@@ -833,6 +874,7 @@ const DefaultDashboardRouteChildren: DefaultDashboardRouteChildren = {
   DefaultDashboardAccountRoute: DefaultDashboardAccountRouteWithChildren,
   DefaultDashboardDashboardRoute: DefaultDashboardDashboardRoute,
   DefaultDashboardFoldersRoute: DefaultDashboardFoldersRouteWithChildren,
+  DefaultDashboardSnippetsRoute: DefaultDashboardSnippetsRoute,
   DefaultDashboardTagsRoute: DefaultDashboardTagsRouteWithChildren,
   DefaultDashboardUploadsRoute: DefaultDashboardUploadsRoute,
   DefaultDashboardAdminAuditsRoute: DefaultDashboardAdminAuditsRoute,
@@ -876,6 +918,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRegisterRoute: AuthRegisterRoute,
   BrandingImageRoute: BrandingImageRoute,
   OgSiteDotpngRoute: OgSiteDotpngRoute,
+  SIdentifierRoute: SIdentifierRoute,
   CompareABRoute: CompareABRoute,
   OgShareSplatRoute: OgShareSplatRoute,
   OgVideoSplatRoute: OgVideoSplatRoute,

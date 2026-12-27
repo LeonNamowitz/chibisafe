@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AI_CRAWLERS, AI_USE_TOKENS, ROBOTS_TXT, crawlerResponse, denyCrawler } from './crawling';
+import {
+	AI_CRAWLERS,
+	AI_USE_TOKENS,
+	NO_INDEX,
+	ROBOTS_TXT,
+	crawlHeaders,
+	crawlerResponse,
+	denyCrawler
+} from './crawling';
 
 test('identified AI crawlers cannot fetch pages, media, APIs, or static assets, even with preview identities', () => {
 	for (const agent of AI_CRAWLERS) {
@@ -102,6 +110,22 @@ test('social preview video GET, HEAD and range requests reach media handlers and
 	}
 	assert.ok(ROBOTS_TXT.includes('Allow: /thumbnails/*.webm$'));
 	assert.ok(ROBOTS_TXT.includes('Allow: /api/media/thumbnails/*.webm$'));
+});
+
+test('snippets and short links can be previewed but never crawled or indexed', () => {
+	for (const path of ['/s/AbC_d-1', '/s/AbC_d-1/', '/l/custom-name']) {
+		assert.equal(denyCrawler(path, 'Discordbot/2.0'), false);
+		assert.equal(denyCrawler(path, 'Googlebot/2.1'), true);
+		assert.equal(denyCrawler(path, 'GPTBot Discordbot'), true);
+		assert.equal(crawlHeaders(path, 200)['X-Robots-Tag'], NO_INDEX);
+	}
+	for (const path of ['/s/', '/l', '/s/one/two', '/s/a.b', '/snippets', '/api/snippet/abc/raw'])
+		assert.equal(denyCrawler(path, 'Discordbot/2.0'), true, path);
+	const [everyone, previews] = ROBOTS_TXT.split('# Preview fetchers');
+	for (const rule of ['Allow: /s/', 'Allow: /l/']) {
+		assert.ok(!everyone.split('\n').includes(rule));
+		assert.ok(previews.split('\n').includes(rule));
+	}
 });
 
 test('AI opt-out instructions remain available and HEAD returns headers without a body', async () => {

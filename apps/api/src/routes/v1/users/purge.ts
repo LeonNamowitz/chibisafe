@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZodOpenApi, FastifyZodOpenApiSchema } from 'fast
 import { db } from '@/db/db.ts';
 import { files, quarantineFiles } from '@/db/schema/files.ts';
 import { folders, filesToFolders } from '@/db/schema/folders.ts';
+import { snippets } from '@/db/schema/snippets.ts';
 import { tags, filesToTags } from '@/db/schema/tags.ts';
 import { users } from '@/db/schema/users.ts';
 import { authMiddleware } from '@/middlewares/auth.ts';
@@ -88,6 +89,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 					.all();
 				tx.delete(folders).where(eq(folders.user_id, dbUser.id)).run();
 				tx.delete(tags).where(eq(tags.user_id, dbUser.id)).run();
+				tx.delete(snippets).where(eq(snippets.user_id, dbUser.id)).run();
 
 				return [filesToDeleteFromDisk, filesToDeleteFromQuarantineDisk];
 			});

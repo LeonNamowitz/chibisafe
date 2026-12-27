@@ -21,6 +21,7 @@ import {
 	ArrowDown,
 	ArrowRight,
 	ArrowUp,
+	CodeXml,
 	Command,
 	Copy,
 	CornerDownLeft,
@@ -101,7 +102,8 @@ function PaletteDialog({
 		{ id: 'dashboard', label: 'Overview', icon: LayoutDashboard, run: go('/dashboard') },
 		{ id: 'files', label: 'Files', icon: Files, run: go('/uploads') },
 		{ id: 'folders', label: 'Folders', icon: Folder, run: go('/folders') },
-		{ id: 'tags', label: 'Tags', icon: Tags, run: go('/tags') }
+		{ id: 'tags', label: 'Tags', icon: Tags, run: go('/tags') },
+		{ id: 'snippets', label: 'Snippets', icon: CodeXml, run: go('/snippets') }
 	];
 	const needle = term.toLowerCase();
 	const matches = (item: Result) => item.label.toLowerCase().includes(needle) || item.id.includes(needle);

@@ -64,6 +64,8 @@ export const NO_INDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
 export const PUBLIC_INDEX = 'index, follow, noarchive';
 export const AI_CONTENT_SIGNAL = 'ai-train=no, ai-input=no';
 export const PUBLIC_PAGE_PATTERN = '^/(?:$|share/[A-Za-z0-9_-]+/?$)';
+// Preview fetchers may describe these pages in a chat. They are never indexable.
+export const PREVIEW_PAGE_PATTERN = '^/[sl]/[A-Za-z0-9_-]{1,128}/?$';
 export const RENDER_ASSET_PATTERN =
 	'^/(?:assets/|og/|branding/(?:logo|background)$|favicon[^/]*$|apple-touch-icon\\.png$|android-chrome-[^/]+\\.png$|site\\.webmanifest$)';
 const PREVIEW_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', ...PREVIEW_VIDEO_EXTENSIONS];
@@ -74,6 +76,7 @@ const ai = new RegExp(AI_CRAWLERS.join('|'), 'i');
 const search = new RegExp(SEARCH_CRAWLERS.join('|'), 'i');
 const preview = new RegExp(PREVIEW_CRAWLERS.join('|'), 'i');
 const publicPage = new RegExp(PUBLIC_PAGE_PATTERN);
+const previewPage = new RegExp(PREVIEW_PAGE_PATTERN);
 const renderAsset = new RegExp(RENDER_ASSET_PATTERN);
 const previewMedia = new RegExp(PREVIEW_MEDIA_PATTERN, 'i');
 
@@ -86,7 +89,12 @@ export function denyCrawler(pathname: string, userAgent: string): boolean {
 	if (pathname === '/robots.txt') return false;
 	if (ai.test(userAgent)) return true;
 	if (preview.test(userAgent))
-		return !isPublicPage(pathname) && !renderAsset.test(pathname) && !previewMedia.test(pathname);
+		return (
+			!isPublicPage(pathname) &&
+			!previewPage.test(pathname) &&
+			!renderAsset.test(pathname) &&
+			!previewMedia.test(pathname)
+		);
 	return search.test(userAgent) && !isPublicPage(pathname) && !renderAsset.test(pathname);
 }
 
@@ -112,9 +120,11 @@ export const ROBOTS_TXT = [
 	`Content-Signal: search=yes, ${AI_CONTENT_SIGNAL}`,
 	...publicRules,
 	'',
-	'# Preview fetchers may retrieve images and videos for embeds, but may not crawl APIs or private pages.',
+	'# Preview fetchers may retrieve snippets, short links, images and videos for embeds, but may not crawl APIs or private pages.',
 	...PREVIEW_CRAWLERS.map(token => `User-agent: ${token}`),
 	...publicRules,
+	'Allow: /s/',
+	'Allow: /l/',
 	...PREVIEW_THUMBNAIL_EXTENSIONS.flatMap(extension => [
 		`Allow: /api/media/thumbnails/*.${extension}$`,
 		`Allow: /thumbnails/*.${extension}$`
