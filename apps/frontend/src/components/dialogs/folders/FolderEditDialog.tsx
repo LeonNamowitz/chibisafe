@@ -4,6 +4,7 @@ import { collectionCardSettingsClassName } from '@/styles/collectionCard';
 
 import { editFolder } from '@/actions/editFolder';
 import { DialogContainer } from '@/components/DialogContainer';
+import { FolderSortField } from '@/components/dialogs/folders/FolderSortField';
 import { CollectionActions } from '@/components/library/CollectionActions';
 import { FolderManagement } from '@/components/library/FolderManagement';
 import { Form } from '@/components/ui/Form';
@@ -83,6 +84,7 @@ export const FolderEditDialog = ({
 				<Switch aria-label="Is Folder NSFW (not safe for work)?" defaultSelected={data.isNSFW} name="isNSFW">
 					NSFW?
 				</Switch>
+				<FolderSortField uuid={data.uuid} />
 			</Form>
 			<div className="mt-6 flex flex-col gap-4 border-t border-divider/30 pt-4">
 				<FolderManagement uuid={data.uuid} isOwner />

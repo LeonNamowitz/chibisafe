@@ -45,6 +45,12 @@ test('settings submit booleans, numeric values and extension arrays using the AP
 	assert.deepEqual(result.defaultUserStorageQuota, { value: -1 });
 	assert.deepEqual(result.uploadMaxSize, { value: 1_500_000_000 });
 	assert.deepEqual(result.uploadDisallowedFileExtensions, { value: ['exe', 'bat', 'cmd'] });
+	assert.equal(result.defaultFolderSort, undefined);
+	assert.deepEqual(result.addDuplicatesToFolder, { value: false });
+	form.set('defaultFolderSort', 'name-asc');
+	form.set('addDuplicatesToFolder', 'on');
+	assert.deepEqual(settingsPayload(form).defaultFolderSort, { value: 'name-asc' });
+	assert.deepEqual(settingsPayload(form).addDuplicatesToFolder, { value: true });
 	form.delete('useMinimalHomepage');
 	assert.deepEqual(settingsPayload(form).useMinimalHomepage, { value: false });
 	form.delete('masonryColumnCount');

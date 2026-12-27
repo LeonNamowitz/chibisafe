@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZodOpenApi, FastifyZodOpenApiSchema } from 'fastify-zod-openapi';
 import { db } from '@/db/db.ts';
 import { folders, filesToFolders, usersToFolders, folderShare } from '@/db/schema/folders.ts';
+import { forkFolderOptions } from '@/db/schema/forkFolders.ts';
 import { authMiddleware } from '@/middlewares/auth.ts';
 import { badRequestSchema, internalServerErrorSchema, notFoundSchema, unauthorizedSchema } from '@/schemas/error.ts';
 import {
@@ -12,6 +13,7 @@ import {
 	folderDeleteParamsSchema,
 	folderGetParamsSchema,
 } from '@/schemas/folders.ts';
+import type { FileSort } from '@/schemas/query.ts';
 import {
 	bumpRevision,
 	createResponseCacheKey,
@@ -22,6 +24,8 @@ import {
 	getViewerScope,
 	sendJsonResponse,
 } from '@/util/cache.ts';
+import { getFolderSortOrder, setFolderSortOrder } from '@/util/folderSort.ts';
+import { getSetting } from '@/util/settings.ts';
 
 const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 	await app.register(authMiddleware);
@@ -43,10 +47,11 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		async (request, reply) => {
 			const { uuid } = request.params;
 			const { userId } = request;
+			const defaultSort = await getSetting('defaultFolderSort');
 			const cacheKey = createResponseCacheKey({
 				scope: getViewerScope(userId),
 				route: '/api/v1/folders/:uuid',
-				query: { uuid },
+				query: { uuid, defaultSort },
 				revisions: await getRevisionToken(getFoldersRevisionKey(userId)),
 			});
 
@@ -63,9 +68,12 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 							isOwner: sql<boolean>`(${folders.user_id} = ${userId})`.mapWith(Boolean),
 							createdAt: folders.created_at,
 							updatedAt: folders.updated_at,
+							sortOrder: forkFolderOptions.sort_order,
+							effectiveSort: sql<FileSort>`COALESCE(${forkFolderOptions.sort_order}, ${defaultSort})`,
 						})
 						.from(usersToFolders)
 						.innerJoin(folders, eq(folders.id, usersToFolders.folder_id))
+						.leftJoin(forkFolderOptions, eq(forkFolderOptions.folder_id, folders.id))
 						.where(and(eq(usersToFolders.user_id, userId!), eq(folders.uuid, uuid)))
 						.get();
 
@@ -110,7 +118,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { uuid } = request.params;
-			const { name, description, isNSFW } = request.body;
+			const { name, description, isNSFW, sortOrder } = request.body;
 			const { userId } = request;
 
 			const dbFolder = db
@@ -127,6 +135,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 			if (name) updates.name = name;
 			if (description !== undefined) updates.description = description;
 			if (isNSFW !== undefined) updates.is_nsfw = isNSFW;
+			if (sortOrder !== undefined) updates.updated_at = new Date();
 			if (Object.keys(updates).length === 0) {
 				return reply.status(400).send({ message: 'At least one folder field is required' });
 			}
@@ -161,8 +170,14 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 			}
 
 			if (returningFolder) {
+				if (sortOrder !== undefined) setFolderSortOrder(dbFolder.id, sortOrder);
+				const currentSort = getFolderSortOrder(dbFolder.id);
 				await bumpRevision(getFoldersRevisionKey(userId), getFolderRevisionKey(userId, uuid));
-				return reply.send(returningFolder);
+				return reply.send({
+					...returningFolder,
+					sortOrder: currentSort,
+					effectiveSort: currentSort ?? (await getSetting('defaultFolderSort')),
+				});
 			}
 
 			return reply.status(500).send({ message: 'Internal Server Error' });

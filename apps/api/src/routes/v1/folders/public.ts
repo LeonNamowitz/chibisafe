@@ -14,6 +14,7 @@ import { publicFilesQuerySchema } from '@/schemas/query.ts';
 import { createResponseCacheKey, getCachedValue, getPublicFolderRevisionKey, getRevisionToken } from '@/util/cache.ts';
 import { markNSFWFiles } from '@/util/contentWarnings.ts';
 import { fileTypeCondition } from '@/util/fileTypeCondition.ts';
+import { resolveFolderSort } from '@/util/folderSort.ts';
 import { getThumbnailVersions } from '@/util/mediaCache.ts';
 import { publicZipDownloadsEnabled } from '@/util/publicZipPolicy.ts';
 import { normalizeCoverImage, normalizeFileMetadataVisibility } from '@/util/responseMappers.ts';
@@ -222,7 +223,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				},
 			});
 			if (!payload) return reply.status(404).send({ message: 'Folder not found' });
-			return reply.send(payload);
+			return reply.send({ ...payload, effectiveSort: await resolveFolderSort(dbFolder.id) });
 		},
 	);
 
@@ -243,7 +244,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { shareIdentifier } = request.params;
-			const { limit = 50, offset = 0, query, type = 'all', sort = 'newest', around } = request.query;
+			const { limit = 50, offset = 0, query, type = 'all', around } = request.query;
 
 			const dbFolder = db
 				.select({
@@ -263,6 +264,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				return reply.status(404).send({ message: 'Folder not found' });
 			}
 
+			const sort = request.query.sort ?? (await resolveFolderSort(dbFolder.id));
 			const cacheKey = createResponseCacheKey({
 				scope: `share:${shareIdentifier}`,
 				route: '/api/v1/folders/public/:shareIdentifier/files',

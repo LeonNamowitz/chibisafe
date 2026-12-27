@@ -80,6 +80,11 @@ const previewPage = new RegExp(PREVIEW_PAGE_PATTERN);
 const renderAsset = new RegExp(RENDER_ASSET_PATTERN);
 const previewMedia = new RegExp(PREVIEW_MEDIA_PATTERN, 'i');
 
+/** Known crawlers, by the name they send. They must not count as visitors. */
+export function isCrawler(userAgent: string): boolean {
+	return [ai, search, preview].some(pattern => pattern.test(userAgent));
+}
+
 export function isPublicPage(pathname: string): boolean {
 	return publicPage.test(pathname) || legacyShareTarget(pathname) !== undefined;
 }

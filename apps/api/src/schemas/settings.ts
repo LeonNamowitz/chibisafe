@@ -1,4 +1,5 @@
 import { availableParallelism } from 'node:os';
+import { fileSortSchema, type FileSort } from '@/schemas/query.ts';
 import { strictObject, z } from '@/schemas/zod.ts';
 import { MIN_IDENTIFIER_LENGTH } from '@/util/generateIdentifier.ts';
 
@@ -43,6 +44,24 @@ const positiveIntegerSettingPatchSchema = numberSettingPatchSchema(z.number().in
 const identifierLengthSettingPatchSchema = numberSettingPatchSchema(
 	z.number().int().min(MIN_IDENTIFIER_LENGTH).max(64),
 );
+
+// Fork settings: start
+const FORK_DEFAULT_SETTINGS = {
+	defaultFolderSort: { type: 'string', value: 'newest' as FileSort, public: false },
+	addDuplicatesToFolder: { type: 'boolean', value: true as boolean, public: false },
+} as const;
+
+const forkSettingsShape = {
+	defaultFolderSort: stringSettingSchema.extend({ value: fileSortSchema }),
+	addDuplicatesToFolder: booleanSettingSchema,
+};
+
+const forkSettingsPatchShape = {
+	defaultFolderSort: strictObject({ value: fileSortSchema }).optional(),
+	addDuplicatesToFolder: booleanSettingPatchSchema.optional(),
+};
+// Fork settings: end
+
 const masonryColumnCountSchema = z.number().int().min(1).max(12);
 
 export const DEFAULT_SETTINGS = {
@@ -67,6 +86,7 @@ export const DEFAULT_SETTINGS = {
 		value: Math.max(1, Math.floor(availableParallelism() / 2)),
 		public: false,
 	},
+	...FORK_DEFAULT_SETTINGS,
 } as const;
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS;
@@ -97,6 +117,7 @@ export const allSettingsSchema = strictObject({
 	fileIdentifierLength: numberSettingSchema,
 	folderIdentifierLength: numberSettingSchema,
 	postProcessingConcurrency: numberSettingSchema,
+	...forkSettingsShape,
 }).meta({
 	id: 'Settings',
 	description: 'Settings object',
@@ -120,6 +141,7 @@ export const settingsPatchBodySchema = strictObject({
 	fileIdentifierLength: identifierLengthSettingPatchSchema.optional(),
 	folderIdentifierLength: identifierLengthSettingPatchSchema.optional(),
 	postProcessingConcurrency: numberSettingPatchSchema(z.number().int().min(1).max(64)).optional(),
+	...forkSettingsPatchShape,
 }).meta({
 	description: 'Body for patching settings',
 });

@@ -7,7 +7,8 @@ import {
 	ROBOTS_TXT,
 	crawlHeaders,
 	crawlerResponse,
-	denyCrawler
+	denyCrawler,
+	isCrawler
 } from './crawling';
 
 test('identified AI crawlers cannot fetch pages, media, APIs, or static assets, even with preview identities', () => {
@@ -142,4 +143,10 @@ test('AI opt-out instructions remain available and HEAD returns headers without 
 	);
 	assert.equal(head?.status, 403);
 	assert.equal(await head?.text(), '');
+});
+
+test('crawlers of every kind are recognised by name, and browsers are not', () => {
+	for (const agent of ['Discordbot/2.0', 'WhatsApp/2.23', 'Googlebot/2.1', 'GPTBot/1.0'])
+		assert.equal(isCrawler(agent), true, agent);
+	assert.equal(isCrawler('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36'), false);
 });

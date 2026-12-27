@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZodOpenApi, FastifyZodOpenApiSchema } from 'fastify-zod-openapi';
 import { ulid } from 'ulid';
 import { db } from '@/db/db.ts';
@@ -16,6 +16,7 @@ import {
 	folderPostShareParamsSchema,
 	folderPostShareResponseSchema,
 } from '@/schemas/folders.ts';
+import { getFolderShare, listFolderShares, updateFolderShare } from '@/util/folderShares.ts';
 import { generateIdentifier } from '@/util/generateIdentifier.ts';
 import { lowercaseUrlAlphabet } from '@/util/nanoidLowercaseUrlAlphabet.ts';
 import { getSetting } from '@/util/settings.ts';
@@ -74,19 +75,8 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				allow_zip_download: allowZipDownload ?? false,
 			};
 
-			const result = db
-				.insert(folderShare)
-				.values(shareInsert)
-				.onConflictDoNothing()
-				.returning({
-					uuid: folderShare.uuid,
-					identifier: folderShare.identifier,
-					allowZipDownload: folderShare.allow_zip_download,
-					expiresAt: folderShare.expires_at,
-					createdAt: folderShare.created_at,
-					updatedAt: folderShare.updated_at,
-				})
-				.get();
+			db.insert(folderShare).values(shareInsert).onConflictDoNothing().run();
+			const result = getFolderShare(shareInsert.uuid);
 
 			if (!result) return reply.status(500).send({ message: 'Failed to create share' });
 
@@ -122,21 +112,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				return reply.status(404).send({ message: 'Folder not found' });
 			}
 
-			const result = db
-				.select({
-					uuid: folderShare.uuid,
-					identifier: folderShare.identifier,
-					allowZipDownload: folderShare.allow_zip_download,
-					expiresAt: folderShare.expires_at,
-					createdAt: folderShare.created_at,
-					updatedAt: folderShare.updated_at,
-				})
-				.from(folderShare)
-				.where(eq(folderShare.folder_id, dbFolder.id))
-				.orderBy(desc(folderShare.created_at))
-				.all();
-
-			return reply.send(result);
+			return reply.send(listFolderShares(dbFolder.id));
 		},
 	);
 
@@ -158,7 +134,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 		},
 		async (request, reply) => {
 			const { uuid, shareUuid } = request.params;
-			const { expiresAt, allowZipDownload } = request.body;
+			const { expiresAt, allowZipDownload, enabled } = request.body;
 			const { userId, permissions } = request;
 			if (!permissions?.canCreateFolderLinks) return reply.status(401).send({ message: 'Unauthorized' });
 			const expiresAtDate = expiresAt ? new Date(expiresAt) : null;
@@ -183,24 +159,12 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				return reply.status(404).send({ message: 'Share not found' });
 			}
 
-			const shareUpdate: Partial<typeof folderShare.$inferInsert> = {
-				...(expiresAt === undefined ? {} : { expires_at: expiresAtDate }),
-				...(allowZipDownload === undefined ? {} : { allow_zip_download: allowZipDownload }),
-			};
-
-			const result = db
-				.update(folderShare)
-				.set(shareUpdate)
-				.where(eq(folderShare.id, dbShare.id))
-				.returning({
-					uuid: folderShare.uuid,
-					identifier: folderShare.identifier,
-					allowZipDownload: folderShare.allow_zip_download,
-					expiresAt: folderShare.expires_at,
-					createdAt: folderShare.created_at,
-					updatedAt: folderShare.updated_at,
-				})
-				.get();
+			updateFolderShare(dbShare.id, {
+				expiresAt: expiresAt === undefined ? undefined : expiresAtDate,
+				allowZipDownload,
+				enabled,
+			});
+			const result = getFolderShare(shareUuid);
 
 			if (!result) return reply.status(404).send({ message: 'Share not found' });
 

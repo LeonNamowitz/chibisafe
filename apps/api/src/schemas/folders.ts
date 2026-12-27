@@ -13,6 +13,7 @@ import {
 	collaboratorSchema,
 	shareSchema,
 } from '@/schemas/entities.ts';
+import { fileSortSchema } from '@/schemas/query.ts';
 import { privateSourceFields } from '@/schemas/source.ts';
 import { strictObject, z } from '@/schemas/zod.ts';
 
@@ -42,12 +43,18 @@ export const foldersGetResponseSchema = countResultsSchema(
 	description: 'Response for listing folders',
 });
 
+const folderSortShape = {
+	sortOrder: fileSortSchema.nullable().meta({ description: 'Sort order of this folder, or null for the default' }),
+	effectiveSort: fileSortSchema.meta({ description: 'Sort order used when a request names none' }),
+};
+
 export const folderGetParamsSchema = uuidParamSchema.meta({
 	description: 'Params for getting an folder',
 });
 
 export const folderGetResponseSchema = folderSummarySchema.extend({
 	isOwner: z.boolean().meta({ description: 'Whether the user is the owner of the folder' }),
+	...folderSortShape,
 });
 
 export const folderPatchParamsSchema = uuidParamSchema.meta({
@@ -58,6 +65,7 @@ export const folderPatchBodySchema = strictObject({
 	name: folderSummarySchema.shape.name.optional(),
 	description: folderSummarySchema.shape.description.optional(),
 	isNSFW: folderSummarySchema.shape.isNSFW.optional(),
+	sortOrder: folderSortShape.sortOrder.optional(),
 }).meta({
 	description: 'Body for patching an folder',
 });
@@ -131,9 +139,13 @@ export const folderPatchShareParamsSchema = shareParamsSchema.meta({
 export const folderPatchShareBodySchema = strictObject({
 	expiresAt: shareSchema.shape.expiresAt.optional(),
 	allowZipDownload: z.boolean().optional(),
+	enabled: z
+		.boolean()
+		.optional()
+		.meta({ description: 'Switch the link on or off without changing its address or expiry' }),
 })
-	.refine((body) => body.expiresAt !== undefined || body.allowZipDownload !== undefined, {
-		message: 'Provide an expiry or ZIP download permission.',
+	.refine((body) => Object.values(body).some((value) => value !== undefined), {
+		message: 'Provide an expiry, ZIP download permission, or whether the link is enabled.',
 	})
 	.meta({
 		description: 'Body for patching a share of an folder',
@@ -171,6 +183,7 @@ export const folderGetPublicParamsSchema = shareIdentifierParamsSchema.meta({
 
 export const folderGetPublicResponseSchema = folderSummarySchema.extend({
 	canDownloadZip: z.boolean(),
+	effectiveSort: folderSortShape.effectiveSort,
 	filesCount: z.number().default(0).meta({ description: 'Number of files in the folder' }),
 	coverImage: coverImageSchema
 		.extend({ fileMetadata: fileMetadataSchema.omit(privateSourceFields).nullable() })

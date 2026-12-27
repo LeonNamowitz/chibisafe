@@ -1,5 +1,7 @@
 import { publicAPIClient } from '@/lib/openAPIClient';
 import type { FileWithFileMetadata } from '@/store/filesMasonry';
+import type { FileSort } from '@/utils/filesBrowser';
+import { apiFileSort } from '@/utils/folderSort';
 import { LIBRARY_PAGE_SIZE } from '@/utils/libraryPagination';
 import type { paths } from '@/utils/openapiSchema';
 import { queryOptions } from '@tanstack/react-query';
@@ -8,14 +10,18 @@ type PublicFilesResponse =
 	paths['/api/v1/folders/public/{shareIdentifier}/files']['get']['responses'][200]['content']['application/json'];
 export type PublicFile = PublicFilesResponse['results'][number];
 
-export function publicFilesQueryOptions(shareIdentifier: string, page: number) {
+export function publicFilesQueryOptions(shareIdentifier: string, page: number, sort?: FileSort) {
 	return queryOptions({
-		queryKey: ['library', 'public-files', shareIdentifier, page],
+		queryKey: ['library', 'public-files', shareIdentifier, page, sort ?? 'default'],
 		queryFn: async ({ signal }): Promise<PublicFilesResponse> => {
 			const { data, error } = await publicAPIClient.GET('/api/v1/folders/public/{shareIdentifier}/files', {
 				params: {
 					path: { shareIdentifier },
-					query: { limit: LIBRARY_PAGE_SIZE, offset: page * LIBRARY_PAGE_SIZE }
+					query: {
+						limit: LIBRARY_PAGE_SIZE,
+						offset: page * LIBRARY_PAGE_SIZE,
+						sort: sort && apiFileSort(sort)
+					}
 				},
 				signal
 			});
@@ -26,9 +32,17 @@ export function publicFilesQueryOptions(shareIdentifier: string, page: number) {
 }
 
 /** Load the page that currently holds a file. Returns null when the file is not in the shared folder. */
-export async function locatePublicFile(shareIdentifier: string, identifier: string, signal?: AbortSignal) {
+export async function locatePublicFile(
+	shareIdentifier: string,
+	identifier: string,
+	sort?: FileSort,
+	signal?: AbortSignal
+) {
 	const { data, error, response } = await publicAPIClient.GET('/api/v1/folders/public/{shareIdentifier}/files', {
-		params: { path: { shareIdentifier }, query: { limit: LIBRARY_PAGE_SIZE, around: identifier } },
+		params: {
+			path: { shareIdentifier },
+			query: { limit: LIBRARY_PAGE_SIZE, around: identifier, sort: sort && apiFileSort(sort) }
+		},
 		signal
 	});
 	if (response.status === 404) return null;

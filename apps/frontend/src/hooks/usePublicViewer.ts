@@ -1,3 +1,4 @@
+import type { FileSort } from '@/utils/filesBrowser';
 import { LIBRARY_PAGE_SIZE } from '@/utils/libraryPagination';
 import { type PublicFile, locatePublicFile, publicFilesQueryOptions } from '@/utils/publicFiles';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,11 +19,13 @@ type Viewed = { readonly file: PublicFile; readonly page: number; readonly posit
 export function usePublicViewer({
 	shareIdentifier,
 	page,
+	sort,
 	identifier,
 	enabled
 }: {
 	readonly shareIdentifier: string;
 	readonly page: number;
+	readonly sort: FileSort | undefined;
 	readonly identifier: string | undefined;
 	readonly enabled: boolean;
 }) {
@@ -31,7 +34,7 @@ export function usePublicViewer({
 	const queryClient = useQueryClient();
 	const pushed = useLocation({ select: location => location.state.publicViewer === true });
 	const active = enabled ? identifier : undefined;
-	const files = useQuery({ ...publicFilesQueryOptions(shareIdentifier, page), enabled });
+	const files = useQuery({ ...publicFilesQueryOptions(shareIdentifier, page, sort), enabled });
 	const results = files.data?.results ?? [];
 	const count = files.data?.count ?? 0;
 	const pages = Math.ceil(count / LIBRARY_PAGE_SIZE);
@@ -53,11 +56,11 @@ export function usePublicViewer({
 
 	// Neighbouring pages load early, so the last file of a page can preload the first of the next.
 	const previousPage = useQuery({
-		...publicFilesQueryOptions(shareIdentifier, page - 1),
+		...publicFilesQueryOptions(shareIdentifier, page - 1, sort),
 		enabled: index >= 0 && index < 3 && page > 0
 	});
 	const nextPage = useQuery({
-		...publicFilesQueryOptions(shareIdentifier, page + 1),
+		...publicFilesQueryOptions(shareIdentifier, page + 1, sort),
 		enabled: index >= 0 && index >= results.length - 3 && page + 1 < pages
 	});
 
@@ -100,16 +103,16 @@ export function usePublicViewer({
 	// Links omit the page, and uploads or deletions can move a file to another one.
 	const missing = active !== undefined && files.isSuccess && !files.isFetching && index < 0;
 	const located = useQuery({
-		queryKey: ['library', 'public-file-page', shareIdentifier, active, page, files.dataUpdatedAt],
+		queryKey: ['library', 'public-file-page', shareIdentifier, active, page, sort, files.dataUpdatedAt],
 		enabled: missing,
 		gcTime: 0,
-		queryFn: ({ signal }) => locatePublicFile(shareIdentifier, active ?? '', signal)
+		queryFn: ({ signal }) => locatePublicFile(shareIdentifier, active ?? '', sort, signal)
 	});
 	useEffect(() => {
 		if (!missing || located.isPending) return;
 		if (located.data) {
 			const targetPage = Math.floor((located.data.offset ?? 0) / LIBRARY_PAGE_SIZE);
-			queryClient.setQueryData(publicFilesQueryOptions(shareIdentifier, targetPage).queryKey, located.data);
+			queryClient.setQueryData(publicFilesQueryOptions(shareIdentifier, targetPage, sort).queryKey, located.data);
 			if (targetPage !== page) show(active, targetPage, true);
 			return;
 		}
@@ -118,7 +121,18 @@ export function usePublicViewer({
 			{ id: 'public-viewer-missing' }
 		);
 		show(undefined, page, true);
-	}, [missing, located.isPending, located.data, located.error, queryClient, shareIdentifier, active, page, show]);
+	}, [
+		missing,
+		located.isPending,
+		located.data,
+		located.error,
+		queryClient,
+		shareIdentifier,
+		active,
+		page,
+		sort,
+		show
+	]);
 
 	const open = useCallback(
 		(target: string) => {
@@ -145,7 +159,7 @@ export function usePublicViewer({
 		const token = request.current;
 		setLoading(true);
 		try {
-			const data = await queryClient.ensureQueryData(publicFilesQueryOptions(shareIdentifier, targetPage));
+			const data = await queryClient.ensureQueryData(publicFilesQueryOptions(shareIdentifier, targetPage, sort));
 			if (token !== request.current) return;
 			// The pages can overlap when files were added since the current one loaded.
 			const overlap = data.results.findIndex(item => item.identifier === file.identifier);

@@ -34,9 +34,15 @@ const files = Array.from({ length: 120 }, (_, index) => {
 	};
 });
 
-/** Serves the shares /share/viewer and /share/viewer-nsfw. Returns false for every other request. */
+/** Serves the shares /share/viewer, /share/viewer-nsfw and /share/viewer-oldest. Returns false for every other request. */
 export function servePublicViewer(url, response) {
-	const share = /^\/api\/v1\/folders\/public\/(viewer(?:-nsfw)?)(\/files)?$/.exec(url.pathname);
+	const share = /^\/api\/v1\/folders\/public\/(viewer(?:-nsfw|-oldest)?)(\/files|\/view)?$/.exec(url.pathname);
+	const effectiveSort = share?.[1] === 'viewer-oldest' ? 'oldest' : 'newest';
+	if (share?.[2] === '/view') {
+		response.statusCode = 204;
+		response.end();
+		return true;
+	}
 	if (share && !share[2]) {
 		response.end(
 			JSON.stringify({
@@ -48,17 +54,19 @@ export function servePublicViewer(url, response) {
 				updatedAt: '2026-10-02T00:00:00Z',
 				filesCount: files.length,
 				canDownloadZip: false,
+				effectiveSort,
 				coverImage: null
 			})
 		);
 		return true;
 	}
 	if (share) {
+		const sorted = (url.searchParams.get('sort') ?? effectiveSort) === 'oldest' ? files.toReversed() : files;
 		const limit = Number(url.searchParams.get('limit') ?? 50);
 		const around = url.searchParams.get('around');
 		let offset = Number(url.searchParams.get('offset') ?? 0);
 		if (around) {
-			const index = files.findIndex(file => file.identifier === around);
+			const index = sorted.findIndex(file => file.identifier === around);
 			if (index < 0) {
 				response.statusCode = 404;
 				response.end(JSON.stringify({ message: 'File not found' }));
@@ -69,7 +77,7 @@ export function servePublicViewer(url, response) {
 		response.end(
 			JSON.stringify({
 				count: files.length,
-				results: files.slice(offset, offset + limit),
+				results: sorted.slice(offset, offset + limit),
 				...(around ? { offset } : {})
 			})
 		);

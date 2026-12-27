@@ -74,7 +74,8 @@ const schema = variant('operation', [
 		uuid: id,
 		shareUuid: optional(id),
 		expiresAt: optional(string()),
-		allowZipDownload: optional(boolean())
+		allowZipDownload: optional(boolean()),
+		enabled: optional(boolean())
 	}),
 	variant('action', [
 		object({
@@ -199,7 +200,11 @@ export const mutateLibrary = createServerFn({ method: 'POST' })
 							? protectedAPIServer.DELETE('/api/v1/folders/{uuid}/share/{shareUuid}', { params })
 							: protectedAPIServer.PATCH('/api/v1/folders/{uuid}/share/{shareUuid}', {
 									params,
-									body: { expiresAt, allowZipDownload: data.allowZipDownload }
+									// The switch must not touch the expiry.
+									body:
+										data.enabled === undefined
+											? { expiresAt, allowZipDownload: data.allowZipDownload }
+											: { enabled: data.enabled }
 								});
 					}
 					case 'collaborator':

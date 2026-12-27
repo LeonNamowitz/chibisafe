@@ -5,6 +5,7 @@ import { FolderManagement } from '@/components/library/FolderManagement';
 import { LibraryError } from '@/components/library/LibraryError';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useViewer } from '@/hooks/useViewer';
+import { menuFileSort } from '@/utils/folderSort';
 import { galleryFileSearch } from '@/utils/gallerySearch';
 import { filesQueryOptions, folderQueryOptions, prepareRouteQuery } from '@/utils/navigationQueries';
 import { useQuery } from '@tanstack/react-query';
@@ -53,6 +54,7 @@ function Page() {
 		<UploadsBrowser
 			key={uuid}
 			folderUuid={uuid}
+			defaultSort={folderData && menuFileSort(folderData.effectiveSort)}
 			title={folderData?.name ?? 'Folder'}
 			actions={
 				query.error ? (

@@ -341,7 +341,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
 	{
 		name: 'folders_list_shares',
 		description:
-			'List existing public links for an owned folder, including complete URLs to return directly in chat. Returned links grant public access; check expiresAt before reusing one.',
+			'List existing public links for an owned folder, including complete URLs to return directly in chat. Returned links grant public access only while enabled is true; check enabled and expiresAt before reusing one.',
 		method: 'GET',
 		path: '/api/v1/folders/:uuid/share',
 		scopes: ['folders:read'],
@@ -367,7 +367,8 @@ export const MCP_TOOLS: readonly McpTool[] = [
 	},
 	{
 		name: 'folders_update_share',
-		description: "Change the expiry or ZIP download permission of an owned folder's public link.",
+		description:
+			"Change the expiry or ZIP download permission of an owned folder's public link, or switch it on or off.",
 		method: 'PATCH',
 		path: '/api/v1/folders/:uuid/share/:shareUuid',
 		scopes: ['folders:write'],

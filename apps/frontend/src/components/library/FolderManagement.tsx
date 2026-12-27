@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { toast } from 'sonner';
 import { LibraryError } from './LibraryError';
+import { ShareLinkStatus } from './ShareLinkStatus';
 
 export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boolean }) {
 	const [open, setOpen] = useState(false);
@@ -127,11 +128,19 @@ export function FolderManagement({ uuid, isOwner }: { uuid: string; isOwner: boo
 								>
 									{share.identifier}
 								</a>
-								<span className="w-full text-xs text-default">
-									{share.expiresAt
-										? `Expires ${new Date(share.expiresAt).toLocaleString()}`
-										: 'Never expires'}
-								</span>
+								<ShareLinkStatus
+									share={share}
+									isDisabled={mutation.pending}
+									onToggle={enabled =>
+										void mutation.run({
+											operation: 'share',
+											action: 'edit',
+											uuid,
+											shareUuid: share.uuid,
+											enabled
+										})
+									}
+								/>
 								<Button
 									onPress={() => {
 										void copyText(`${window.location.origin}/share/${share.identifier}`).then(

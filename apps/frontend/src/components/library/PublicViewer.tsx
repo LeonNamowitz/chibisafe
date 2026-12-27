@@ -166,6 +166,8 @@ function PublicViewerToolbar({
 	const copyLink = () => {
 		const link = new URL(window.location.pathname, window.location.origin);
 		// The page is left out because it changes when files are added.
+		const sort = new URLSearchParams(window.location.search).get('sort');
+		if (sort) link.searchParams.set('sort', sort);
 		link.searchParams.set('file', file.identifier);
 		void copyText(link.href).then(
 			() => toast.success('Link copied.'),

@@ -2391,7 +2391,10 @@ export type paths = {
                          * @description Last upload date, inclusive (UTC)
                          */
                         dateTo?: string;
-                        /** @enum {string} */
+                        /**
+                         * @description Defaults to the sort order of the folder, or to newest without a folder
+                         * @enum {string}
+                         */
                         sort?: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
                     };
                 };
@@ -2760,6 +2763,13 @@ export type paths = {
                         };
                         postProcessingConcurrency?: {
                             value: number;
+                        };
+                        defaultFolderSort?: {
+                            /** @enum {string} */
+                            value: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
+                        };
+                        addDuplicatesToFolder?: {
+                            value: boolean;
                         };
                     };
                 };
@@ -7741,6 +7751,11 @@ export type paths = {
                             updatedAt: string;
                             canDownloadZip: boolean;
                             /**
+                             * @description Sort order used when a request names none
+                             * @enum {string}
+                             */
+                            effectiveSort: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
+                            /**
                              * @description Number of files in the folder
                              * @default 0
                              */
@@ -7946,6 +7961,60 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/folders/public/{shareIdentifier}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sent by the share page when a visitor opens it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    shareIdentifier: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unauthorized"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InternalServerError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/folders/public/{shareIdentifier}/zip": {
         parameters: {
             query?: never;
@@ -8117,6 +8186,13 @@ export type paths = {
                             updatedAt: string;
                             /** @description Whether the user is the owner of the folder */
                             isOwner: boolean;
+                            /** @description Sort order of this folder, or null for the default */
+                            sortOrder: ("newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest") | null;
+                            /**
+                             * @description Sort order used when a request names none
+                             * @enum {string}
+                             */
+                            effectiveSort: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
                         };
                     };
                 };
@@ -8219,6 +8295,8 @@ export type paths = {
                         description?: string | null;
                         /** @description Whether the folder is NSFW */
                         isNSFW?: boolean;
+                        /** @description Sort order of this folder, or null for the default */
+                        sortOrder?: ("newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest") | null;
                     };
                 };
             };
@@ -8250,6 +8328,13 @@ export type paths = {
                             updatedAt: string;
                             /** @description Whether the user is the owner of the folder */
                             isOwner: boolean;
+                            /** @description Sort order of this folder, or null for the default */
+                            sortOrder: ("newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest") | null;
+                            /**
+                             * @description Sort order used when a request names none
+                             * @enum {string}
+                             */
+                            effectiveSort: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
                         };
                     };
                 };
@@ -8509,6 +8594,8 @@ export type paths = {
                         /** @description Date the share expires */
                         expiresAt?: string | null;
                         allowZipDownload?: boolean;
+                        /** @description Switch the link on or off without changing its address or expiry */
+                        enabled?: boolean;
                     };
                 };
             };
@@ -9873,6 +9960,19 @@ export type components = {
                 value: number;
                 public: boolean;
             };
+            defaultFolderSort: {
+                /** @constant */
+                type: "string";
+                /** @enum {string} */
+                value: "newest" | "oldest" | "name-asc" | "name-desc" | "largest" | "smallest";
+                public: boolean;
+            };
+            addDuplicatesToFolder: {
+                /** @constant */
+                type: "boolean";
+                value: boolean;
+                public: boolean;
+            };
         };
         /** @description Public settings object */
         PublicSettings: {
@@ -10391,6 +10491,10 @@ export type components = {
             allowZipDownload: boolean;
             /** @description Date the share expires */
             expiresAt: string | null;
+            /** @description Whether the link works. A link that is off keeps its expiry */
+            enabled: boolean;
+            /** @description Times that visitors opened the share page */
+            views: number;
             /**
              * Format: date-time
              * @description Date the share was created

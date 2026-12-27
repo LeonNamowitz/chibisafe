@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 // Isolated backend for browser navigation checks. Never point these tests at a real instance.
 import http from 'node:http';
 import { serveCompareImages } from './compare.mjs';
+import { serveFolderOptions } from './folder-options.mjs';
 import { pdfFixture } from './pdf.mjs';
 import { servePublicViewer } from './public-viewer.mjs';
 import { serveShortLinks } from './short-links.mjs';
@@ -65,6 +66,8 @@ const folder = {
 	isNSFW: false,
 	isOwner: true,
 	coverImage: null,
+	sortOrder: null,
+	effectiveSort: 'newest',
 	parents: []
 };
 let requests = [];
@@ -160,11 +163,13 @@ http.createServer(async (req, res) => {
 	if (serveCompareImages(url, res)) return;
 	if (await serveSnippets(req, url, res)) return;
 	if (await serveShortLinks(req, url, res)) return;
+	if (await serveFolderOptions(req, url, res, entry)) return;
 	if (path === '/api/v1/settings' && siteName != null) {
 		if (req.method === 'PATCH') {
 			let body = '';
 			for await (const chunk of req) body += chunk;
-			siteName = JSON.parse(body).siteName.value;
+			entry.body = JSON.parse(body);
+			siteName = entry.body.siteName.value;
 			res.statusCode = 204;
 			return res.end();
 		}
@@ -175,7 +180,9 @@ http.createServer(async (req, res) => {
 				defaultUserStorageQuota: { type: 'number', value: 1024 ** 3 },
 				fileIdentifierLength: { type: 'number', value: 26 },
 				folderIdentifierLength: { type: 'number', value: 26 },
-				postProcessingConcurrency: { type: 'number', value: 2 }
+				postProcessingConcurrency: { type: 'number', value: 2 },
+				defaultFolderSort: { type: 'string', value: 'newest' },
+				addDuplicatesToFolder: { type: 'boolean', value: true }
 			})
 		);
 	}

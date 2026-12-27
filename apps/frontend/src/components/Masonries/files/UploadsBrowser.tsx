@@ -18,6 +18,7 @@ import { SourceFilterChips } from '@/components/library/SourceFilterChips';
 import { TagFilter } from '@/components/library/TagFilter';
 import { Button } from '@/components/ui/Button';
 import { fileMasonrySelectionAtom } from '@/store/filesMasonry';
+import type { FileSort } from '@/utils/filesBrowser';
 import { galleryFileFilters, galleryFileSearch, galleryFilterSearch } from '@/utils/gallerySearch';
 import { filesQueryOptions } from '@/utils/navigationQueries';
 import { useQuery } from '@tanstack/react-query';
@@ -27,18 +28,20 @@ import type { ReactNode } from 'react';
 export function UploadsBrowser({
 	folderUuid,
 	tagUuid,
+	defaultSort = folderUuid ? undefined : 'newest',
 	title = 'Files',
 	actions
 }: {
 	readonly actions?: ReactNode;
 	readonly folderUuid?: string;
 	readonly tagUuid?: string;
+	readonly defaultSort?: FileSort;
 	readonly title?: string;
 }) {
 	const { search: gallery, page, updateSearch, setPage } = useGallerySearch();
 	const filters = galleryFileFilters(gallery, folderUuid);
 	const tags = gallery.tags?.split(',').filter(Boolean) ?? [];
-	const sort = gallery.sort ?? 'newest';
+	const sort = gallery.sort ?? defaultSort ?? 'newest';
 	const view = gallery.view ?? 'masonry';
 	const {
 		input: search,
@@ -80,7 +83,7 @@ export function UploadsBrowser({
 					search={search}
 					onSearchChange={onInputChange}
 					sort={sort}
-					onSortChange={sort => updateSearch({ sort })}
+					onSortChange={sort => updateSearch({ sort: sort === defaultSort ? undefined : sort })}
 					view={view}
 					onViewChange={view => updateSearch({ view, page: gallery.page }, true)}
 				>

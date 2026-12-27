@@ -2,11 +2,15 @@ import { LibraryError } from '@/components/library/LibraryError';
 import { Pagination } from '@/components/library/Pagination';
 import { PublicFilesMasonry } from '@/components/library/PublicFilesMasonry';
 import { PublicViewer } from '@/components/library/PublicViewer';
+import { ShareSortMenu } from '@/components/library/ShareSortMenu';
 import { Button } from '@/components/ui/Button';
 import { DownloadLink } from '@/components/ui/DownloadLink';
 import { useGallerySearch } from '@/hooks/useGallerySearch';
 import { usePublicViewer } from '@/hooks/usePublicViewer';
+import { useShareView } from '@/hooks/useShareView';
 import { PUBLIC_INDEX } from '@/utils/crawling';
+import type { FileSort } from '@/utils/filesBrowser';
+import { menuFileSort, parseFileSort } from '@/utils/folderSort';
 import { parseLibraryPage } from '@/utils/libraryPagination';
 import { parsePublicFileSearch, publicFilesQueryOptions } from '@/utils/publicFiles';
 import { publicFolderQueryOptions } from '@/utils/publicFolderQuery';
@@ -19,7 +23,8 @@ import { useCallback, useState } from 'react';
 export const Route = createFileRoute('/_default/share/$shareIdentifier')({
 	validateSearch: (search: Record<string, unknown>) => ({
 		page: parseLibraryPage(search.page),
-		file: parsePublicFileSearch(search.file)
+		file: parsePublicFileSearch(search.file),
+		sort: parseFileSort(search.sort)
 	}),
 	// Moving between files in the viewer must not reload the folder. The file requests still enforce expiry.
 	shouldReload: ({ cause, location }) =>
@@ -65,14 +70,15 @@ function Page() {
 
 function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
 	const { page, updateSearch } = useGallerySearch();
-	const { file: identifier } = Route.useSearch();
+	const { file: identifier, sort } = Route.useSearch();
 	const [acknowledged, setAcknowledged] = useState(false);
 	const folder = useQuery(publicFolderQueryOptions(shareIdentifier));
-	const files = useQuery({ ...publicFilesQueryOptions(shareIdentifier, page), enabled: !!folder.data });
+	const files = useQuery({ ...publicFilesQueryOptions(shareIdentifier, page, sort), enabled: !!folder.data });
 	const concealed = Boolean(folder.data?.isNSFW && !acknowledged);
 	const viewer = usePublicViewer({
 		shareIdentifier,
 		page,
+		sort,
 		identifier,
 		enabled: Boolean(folder.data) && !concealed
 	});
@@ -84,6 +90,11 @@ function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
 		},
 		[updateSearch]
 	);
+	const setSort = (next: FileSort | undefined) => {
+		const patch = { sort: next, file: undefined };
+		updateSearch(patch);
+	};
+	useShareView(shareIdentifier, Boolean(folder.data));
 	if (folder.data === null) return <UnavailableFolder />;
 	return (
 		<main className="min-w-0 p-4">
@@ -92,6 +103,13 @@ function SharedFolder({ shareIdentifier }: { shareIdentifier: string }) {
 				{folder.data?.description && <p className="mt-2 text-sm text-default">{folder.data.description}</p>}
 				{folder.data?.canDownloadZip && !concealed && (
 					<DownloadLink href={`/api/v1/folders/public/${encodeURIComponent(shareIdentifier)}/zip`} />
+				)}
+				{folder.data && !concealed && (
+					<ShareSortMenu
+						sort={sort}
+						defaultSort={menuFileSort(folder.data.effectiveSort)}
+						onChange={setSort}
+					/>
 				)}
 			</header>
 			<PublicViewer viewer={viewer} />

@@ -24,7 +24,7 @@ import { isS3Path, uploadS3File } from '@/util/s3Storage.ts';
 import { emitServerEvent } from '@/util/serverEvents.ts';
 import { getSetting } from '@/util/settings.ts';
 import { createTaskLimiter } from '@/util/taskLimiter.ts';
-import { invalidateUploadCompletionCache } from '@/util/uploadCache.ts';
+import { invalidateUploadCompletionCache, logUploadCompletionCacheInvalidationError } from '@/util/uploadCache.ts';
 import { uploadReservations } from '@/util/uploadReservations.ts';
 import { reserveStoredPath } from '@/util/uploadStorageSettings.ts';
 
@@ -237,6 +237,15 @@ export async function finalizeUpload({
 					.run();
 				if (updated.changes) await invalidateUploadCompletionCache({ userId });
 			}
+			if (userId !== undefined && (folderId !== undefined || tagId) && (await getSetting('addDuplicatesToFolder'))) {
+				const added = addToUploadTargets({ fileId: dbFile.id, folderId, tagId, userId });
+				// The files are already added, so a cache failure must not fail the upload.
+				if (added)
+					await invalidateUploadCompletionCache(
+						{ ...added, userId },
+						{ onError: logUploadCompletionCacheInvalidationError },
+					);
+			}
 			return { isDuplicate: true, uuid: dbFile.uuid, identifier: dbFile.identifier, filename: dbFile.filename };
 		}
 
@@ -296,6 +305,60 @@ export async function finalizeUpload({
 	} finally {
 		await unlinkIfExists(tempFilePath);
 	}
+}
+
+/** Add an existing file to the folder and tag of an upload. Returns what changed, or nothing. */
+function addToUploadTargets({
+	fileId,
+	folderId,
+	tagId,
+	userId,
+}: {
+	readonly fileId: number;
+	readonly folderId?: number | undefined;
+	readonly tagId?: number | undefined;
+	readonly userId: number;
+}) {
+	return db.transaction(
+		(tx) => {
+			let folderUuid: string | undefined;
+			let tagUuid: string | undefined;
+			if (folderId !== undefined) {
+				const folder = tx
+					.select({ uuid: folders.uuid })
+					.from(usersToFolders)
+					.innerJoin(folders, eq(folders.id, usersToFolders.folder_id))
+					.where(and(eq(usersToFolders.folder_id, folderId), eq(usersToFolders.user_id, userId)))
+					.get();
+				if (!folder) throw new UploadTargetAccessError('Folder not found', 404);
+				const { changes } = tx
+					.insert(filesToFolders)
+					.values({ file_id: fileId, folder_id: folderId })
+					.onConflictDoNothing()
+					.run();
+				if (changes) {
+					tx.update(folders).set({ updated_at: new Date() }).where(eq(folders.id, folderId)).run();
+					folderUuid = folder.uuid;
+				}
+			}
+			if (tagId) {
+				const { changes } = tx
+					.insert(filesToTags)
+					.values({ file_id: fileId, tag_id: tagId })
+					.onConflictDoNothing()
+					.run();
+				if (changes)
+					tagUuid = tx
+						.update(tags)
+						.set({ updated_at: new Date() })
+						.where(eq(tags.id, tagId))
+						.returning({ uuid: tags.uuid })
+						.get()?.uuid;
+			}
+			return folderUuid || tagUuid ? { folderUuid, tagUuid } : undefined;
+		},
+		{ behavior: 'immediate' },
+	);
 }
 
 export function schedulePostProcessing({

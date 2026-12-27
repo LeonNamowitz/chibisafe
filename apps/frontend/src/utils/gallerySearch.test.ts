@@ -70,6 +70,13 @@ test('a bookmarked filtered page restores the same query identity and request as
 	assert.equal(galleryFileSearch(search, 'folder-1').withoutFolders, undefined);
 });
 
+test('a folder without a chosen order uses its own, and any chosen order overrides it', () => {
+	assert.equal(galleryFileSearch(parseGallerySearch({}), 'folder-1').sort, undefined);
+	assert.equal(galleryFileSearch(parseGallerySearch({})).sort, 'newest');
+	assert.equal(galleryFileSearch(parseGallerySearch({ sort: 'newest' }), 'folder-1').sort, 'newest');
+	assert.equal(galleryFileSearch(parseGallerySearch({ sort: 'name' }), 'folder-1').sort, 'name-asc');
+});
+
 test('invalid filters fall back safely and clearing filters removes every serialized filter', () => {
 	const search = parseGallerySearch({
 		page: -2,

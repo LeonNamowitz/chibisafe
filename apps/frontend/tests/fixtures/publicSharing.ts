@@ -8,6 +8,7 @@ export const publicFolder: PublicFolder = {
 	createdAt: '2026-10-02T00:00:00Z',
 	updatedAt: '2026-10-02T00:00:00Z',
 	canDownloadZip: false,
+	effectiveSort: 'newest',
 	filesCount: 1,
 	coverImage: {
 		uuid: 'file',

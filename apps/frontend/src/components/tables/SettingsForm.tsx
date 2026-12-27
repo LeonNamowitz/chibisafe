@@ -4,6 +4,7 @@ import { editSettings } from '@/actions/editSettings';
 import { Button } from '@/components/ui/Button';
 import { Form } from '@/components/ui/Form';
 import { NumberField } from '@/components/ui/NumberField';
+import { Select, SelectList, SelectOption, SelectTrigger } from '@/components/ui/Select';
 import { StorageSizeField } from '@/components/ui/StorageSizeField';
 import { Switch } from '@/components/ui/Switch';
 import { TextField } from '@/components/ui/TextField';
@@ -77,7 +78,7 @@ export const SettingsForm = ({ data }: { readonly data: Partial<components['sche
 					? { type: 'boolean' as const, value: storeThumbnails ?? false }
 					: data?.[key];
 				if (!value) return null;
-				const { label, description, min, max } = instanceSettingDetails[key];
+				const { label, description, min, max, options, section } = instanceSettingDetails[key];
 				const unavailable = isThumbnailStorage && storeThumbnails === undefined;
 				const labelId = `${id}-${key}-label`;
 				const descriptionId = `${id}-${key}-description`;
@@ -87,6 +88,7 @@ export const SettingsForm = ({ data }: { readonly data: Partial<components['sche
 						className={`border-b border-white/7 py-5 first:pt-0 ${value.type === 'boolean' ? 'flex items-center justify-between gap-5' : 'space-y-3'}`}
 					>
 						<div className="min-w-0">
+							{section && <h3 className="pt-6 pb-5 text-base font-medium text-highlight">{section}</h3>}
 							<p id={labelId} className="text-sm font-medium text-highlight">
 								{label}
 							</p>
@@ -129,6 +131,23 @@ export const SettingsForm = ({ data }: { readonly data: Partial<components['sche
 									isDisabled={isPending}
 								/>
 							)
+						) : options ? (
+							<Select
+								aria-labelledby={labelId}
+								aria-describedby={descriptionId}
+								defaultSelectedKey={String(value.value)}
+								name={key}
+								isDisabled={isPending}
+							>
+								<SelectTrigger />
+								<SelectList>
+									{options.map(option => (
+										<SelectOption key={option.id} id={option.id}>
+											{option.label}
+										</SelectOption>
+									))}
+								</SelectList>
+							</Select>
 						) : (
 							<TextField
 								aria-labelledby={labelId}

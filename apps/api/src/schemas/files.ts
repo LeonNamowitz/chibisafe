@@ -166,7 +166,9 @@ export const filesSearchBodySchema = strictObject({
 	type: z.enum(['all', 'image', 'video', 'audio', 'document', 'other']).optional(),
 	dateFrom: z.iso.date().optional().meta({ description: 'First upload date, inclusive (UTC)' }),
 	dateTo: z.iso.date().optional().meta({ description: 'Last upload date, inclusive (UTC)' }),
-	sort: fileSortSchema.optional(),
+	sort: fileSortSchema
+		.optional()
+		.meta({ description: 'Defaults to the sort order of the folder, or to newest without a folder' }),
 }).meta({
 	description: 'Body for searching files',
 });

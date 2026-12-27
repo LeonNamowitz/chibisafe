@@ -25,6 +25,7 @@ import {
 	getTagsRevisionKey,
 	getViewerScope,
 } from '@/util/cache.ts';
+import { resolveFolderSort } from '@/util/folderSort.ts';
 import { loadSearchedFiles, type FileSearchScope } from '@/util/taggedFiles.ts';
 
 const route: FastifyPluginAsyncZodOpenApi = async (app) => {
@@ -63,7 +64,6 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 				type = 'all',
 				dateFrom,
 				dateTo,
-				sort = 'newest',
 			} = request.body;
 			const uniqueTagUuids = [...new Set([...tagUuids, ...(scopeTagUuid ? [scopeTagUuid] : [])])];
 			const { userId, permissions } = request;
@@ -108,6 +108,7 @@ const route: FastifyPluginAsyncZodOpenApi = async (app) => {
 						.get()
 				: null;
 			if (folderUuid && !dbFolder) return reply.status(400).send({ message: 'Invalid folder' });
+			const sort = request.body.sort ?? (dbFolder ? await resolveFolderSort(dbFolder.id) : 'newest');
 
 			const searchOptions = {
 				tagIds: dbTags

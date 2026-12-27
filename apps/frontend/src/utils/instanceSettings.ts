@@ -1,8 +1,17 @@
+import { apiFileSortOptions } from '@/utils/folderSort';
 import type { components, paths } from '@/utils/openapiSchema';
 import { quotaBytes } from '@/utils/storageQuota';
 
 type SettingKey = keyof components['schemas']['Settings'];
-type SettingDetails = { label: string; description: string; min?: number; max?: number };
+type SettingDetails = {
+	label: string;
+	description: string;
+	min?: number;
+	max?: number;
+	/** Fork: choices of a text setting, and the heading above the first setting of a section. */
+	options?: readonly { id: string; label: string }[];
+	section?: string;
+};
 export const instanceSettingDetails: Record<SettingKey | 'storeThumbnails', SettingDetails> = {
 	siteName: {
 		label: 'Site name',
@@ -88,10 +97,31 @@ export const instanceSettingDetails: Record<SettingKey | 'storeThumbnails', Sett
 		description: 'Number of files processed at once after a bulk upload. Higher values use more CPU and memory.',
 		min: 1,
 		max: 64
+	},
+	// Fork settings: start
+	defaultFolderSort: {
+		section: 'Fork',
+		label: 'Default folder sort order',
+		description: 'Order of the files in folders and share links that have no sort order of their own.',
+		options: apiFileSortOptions
+	},
+	addDuplicatesToFolder: {
+		label: 'Add duplicates to the folder',
+		description:
+			'When someone uploads a file they already have, add the existing file to the chosen folder and tag. When off, the folder stays unchanged.'
 	}
+	// Fork settings: end
 };
 
 type SettingsPatch = paths['/api/v1/settings']['patch']['requestBody']['content']['application/json'];
+function forkSettingsPayload(form: FormData): SettingsPatch {
+	const sort = apiFileSortOptions.find(({ id }) => id === form.get('defaultFolderSort'));
+	return {
+		...(sort ? { defaultFolderSort: { value: sort.id } } : {}),
+		addDuplicatesToFolder: { value: form.has('addDuplicatesToFolder') }
+	};
+}
+
 export function settingsPayload(form: FormData): SettingsPatch {
 	const text = (name: string) => String(form.get(name) ?? '');
 	const number = (name: string) => {
@@ -126,6 +156,7 @@ export function settingsPayload(form: FormData): SettingsPatch {
 		fileIdentifierLength: number('fileIdentifierLength'),
 		folderIdentifierLength: number('folderIdentifierLength'),
 		postProcessingConcurrency: number('postProcessingConcurrency'),
+		...forkSettingsPayload(form),
 		uploadDisallowedFileExtensions: {
 			value: text('uploadDisallowedFileExtensions')
 				.split(',')

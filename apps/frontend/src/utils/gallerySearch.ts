@@ -4,7 +4,8 @@ import {
 	sourceFilterSearch,
 	sourceSearchFilters
 } from '@/utils/fileSource';
-import { type FileSort, type FileView, fileSortOptions } from '@/utils/filesBrowser';
+import type { FileSort, FileView } from '@/utils/filesBrowser';
+import { apiFileSort, parseFileSort } from '@/utils/folderSort';
 import { parseLibraryPage } from '@/utils/libraryPagination';
 import type { FileSearch } from '@/utils/libraryQueries';
 
@@ -28,12 +29,11 @@ function parseDate(value: unknown): string | undefined {
 
 export function parseGallerySearch(search: Record<string, unknown>): GallerySearch {
 	const type = ['image', 'video', 'audio', 'document', 'other'] as const;
-	const sort = fileSortOptions.find(option => option.id === search.sort)?.id;
 	return {
 		...parseSourceSearch(search),
 		page: parseLibraryPage(search.page),
 		search: typeof search.search === 'string' ? search.search.trim().slice(0, 200) || undefined : undefined,
-		sort: sort === 'newest' ? undefined : sort,
+		sort: parseFileSort(search.sort),
 		view: search.view === 'list' || search.view === 'masonry' ? search.view : undefined,
 		tags:
 			typeof search.tags === 'string' ? search.tags.split(',').filter(Boolean).join(',') || undefined : undefined,
@@ -69,7 +69,8 @@ export function galleryFileSearch(search: GallerySearch, folderUuid?: string): F
 		scope: { kind: 'personal' },
 		...galleryFileFilters(search, folderUuid),
 		query: search.search,
-		sort: search.sort === 'name' ? 'name-asc' : (search.sort ?? 'newest'),
+		// Without a chosen order, the API applies the order of the folder.
+		sort: search.sort ? apiFileSort(search.sort) : folderUuid ? undefined : 'newest',
 		tagUuids: search.tags?.split(',').filter(Boolean)
 	};
 }

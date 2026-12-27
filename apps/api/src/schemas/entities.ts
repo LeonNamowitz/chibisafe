@@ -148,6 +148,8 @@ export const shareSchema = strictObject({
 		.boolean()
 		.meta({ description: 'Whether this link permits ZIP downloads when enabled by the library' }),
 	expiresAt: dateTimeSchema.nullable().meta({ description: 'Date the share expires' }),
+	enabled: z.boolean().meta({ description: 'Whether the link works. A link that is off keeps its expiry' }),
+	views: z.number().int().meta({ description: 'Times that visitors opened the share page' }),
 	createdAt: dateTimeSchema.meta({ description: 'Date the share was created' }),
 	updatedAt: dateTimeSchema.meta({ description: 'Date the share was last updated' }),
 }).meta({
